@@ -1,7 +1,8 @@
 ---
 id: BUG-0070
 artifact: bug
-status: approved
+status: done
+pr: 186
 severity: critical
 violates: REQ-3103
 enters: implement
@@ -52,7 +53,9 @@ which a rollback can't restore.
 
 ## Closed by
 
-Open.
+`removing_a_tool_leaves_its_package_manager_alone` in
+`crates/meowctl-engine/tests/plan.rs` plans `remove` of a tool reached through
+a package manager, and fails if the manager's uninstall hook would run.
 
 ## Plan
 
