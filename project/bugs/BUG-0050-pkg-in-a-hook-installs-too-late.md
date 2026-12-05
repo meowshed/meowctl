@@ -1,7 +1,8 @@
 ---
 id: BUG-0050
 artifact: bug
-status: approved
+status: done
+pr: 183
 severity: major
 violates: REQ-2706
 enters: requirements
@@ -60,7 +61,10 @@ rolls back.
 
 ## Closed by
 
-Open.
+`a_hook_can_use_a_package_it_just_declared` and
+`a_hook_declaration_runs_where_the_hook_makes_it` in
+`crates/meowctl-engine/tests/running.rs` run a hook that uses a package on the
+line after declaring it, and fail if the handler runs after the hook.
 
 ## Plan
 
