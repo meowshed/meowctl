@@ -43,6 +43,13 @@ impl Platform {
         }
     }
 
+    /// This platform with the distribution fields taken from the text of an
+    /// `/etc/os-release`; see [REQ-2341].
+    #[must_use]
+    pub fn with_os_release(self, _text: &str) -> Self {
+        self
+    }
+
     /// Whether a `select` condition matches this machine.
     ///
     /// The conditions are `matchesPlatform`'s, and an unknown one is false
@@ -300,5 +307,57 @@ mod tests {
             ..Platform::default()
         };
         assert!(!pretending.matches("//platform:linux-debian"));
+    }
+
+    fn from_os_release(text: &str) -> Platform {
+        Platform {
+            os: "linux".to_owned(),
+            ..Platform::default()
+        }
+        .with_os_release(text)
+    }
+
+    /// [REQ-2341] `ID`, `ID_LIKE` and `VERSION_ID`, with their quotes
+    /// removed, as Ubuntu writes them.
+    #[test]
+    fn os_release_fills_the_distribution_fields() {
+        let ubuntu = from_os_release(
+            "PRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n\
+             ID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\n",
+        );
+        assert_eq!(ubuntu.distro, "ubuntu");
+        assert_eq!(ubuntu.distro_like, "debian");
+        assert_eq!(ubuntu.version_id, "24.04");
+    }
+
+    /// [REQ-2341] and [REQ-2208] the whole `ID_LIKE` value is kept, so a Mint
+    /// machine still matches a `debian` case.
+    #[test]
+    fn os_release_keeps_every_word_of_id_like() {
+        let mint = from_os_release(
+            "NAME=\"Linux Mint\"\nVERSION_ID=\"22\"\nID=linuxmint\nID_LIKE=\"ubuntu debian\"\n",
+        );
+        assert_eq!(mint.distro_like, "ubuntu debian");
+        assert!(mint.matches("//platform:linux-debian"));
+    }
+
+    /// [REQ-2341] `ID` and `ID_LIKE` are lower-cased, as `linuxDistroInfo`
+    /// lower-cases them, and single quotes are removed too.
+    #[test]
+    fn os_release_lowercases_the_names() {
+        let fedora = from_os_release("ID='Fedora'\nVERSION_ID=41\n  ID_LIKE=RHEL  \n");
+        assert_eq!(fedora.distro, "fedora");
+        assert_eq!(fedora.distro_like, "rhel");
+        assert_eq!(fedora.version_id, "41");
+        assert!(fedora.matches("//platform:linux-fedora"));
+    }
+
+    /// [REQ-2342] a file with nothing in it leaves the fields empty.
+    #[test]
+    fn an_empty_os_release_leaves_the_fields_empty() {
+        let none = from_os_release("# no fields\n\n");
+        assert_eq!(none.distro, "");
+        assert_eq!(none.distro_like, "");
+        assert_eq!(none.version_id, "");
     }
 }
