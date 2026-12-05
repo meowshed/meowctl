@@ -648,13 +648,40 @@ impl meowctl_starlark::PackageManagers for Interrogator {
             return Ok(true);
         }
         let call = self.registry.call_for(declaration).map_err(failed)?;
+        self.call(&call, &declaration.name).map_err(failed)?;
+        Ok(true)
+    }
+
+    /// Runs `add_repo` for a `repo()` made inside a hook, before it returns,
+    /// as `v0.1.0`'s `builtinRepo` does; see [REQ-2708].
+    ///
+    /// The same handler call and failure message as `run_component`'s loop
+    /// over repositories, which applies no phase filter either.
+    fn dispatch_repo(
+        &self,
+        declaration: &meowctl_starlark::RepoDecl,
+    ) -> meowctl_starlark::StarlarkResult<bool> {
+        let failed = |e: PmError| meowctl_starlark::StarlarkError::Evaluation {
+            message: e.to_string(),
+            span: None,
+            load_chain: Vec::new(),
+        };
+        let call = self.registry.call_for_repo(declaration).map_err(failed)?;
+        self.call(&call, &declaration.manager).map_err(failed)?;
+        Ok(true)
+    }
+}
+
+impl Interrogator {
+    /// Calls one handler function with the asking component's `ctx`; see
+    /// [REQ-2614].
+    fn call(&self, call: &Call, subject: &str) -> Result<(), PmError> {
         let Some((name, source)) = self.handlers.get(&call.manager) else {
-            return Err(failed(PmError::NoHandler {
+            return Err(PmError::NoHandler {
                 manager: call.manager.clone(),
                 registered: self.registry.managers(),
-            }));
+            });
         };
-
         let ctx = Ctx::new(self.capabilities.clone(), self.effects.clone());
         let argument = HandlerCall {
             ctx: Restricted::new(ctx, Surface::for_phase(self.capabilities.phase)),
@@ -664,17 +691,17 @@ impl meowctl_starlark::PackageManagers for Interrogator {
         let loader = meowctl_starlark::NoLoader;
         Evaluator::new(self.platform.clone(), &loader)
             .call_hook(name, source, call.function, &argument)
+            .map(|_| ())
             .map_err(|e| {
-                failed(PmError::from(HandlerFailure {
+                PmError::from(HandlerFailure {
                     manager: call.manager.clone(),
-                    package: declaration.name.clone(),
+                    package: subject.to_owned(),
                     component: self.capabilities.component.clone(),
                     handler: call.component.clone(),
                     function: call.function.to_owned(),
                     reason: e.to_string(),
-                }))
-            })?;
-        Ok(true)
+                })
+            })
     }
 }
 
