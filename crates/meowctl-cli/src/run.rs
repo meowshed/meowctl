@@ -323,9 +323,15 @@ fn platform(fs: &dyn FileSystem) -> meowctl_starlark::Platform {
 /// Linux. A missing or unreadable file leaves them empty; see [REQ-2342].
 fn with_distribution(
     platform: meowctl_starlark::Platform,
-    _fs: &dyn FileSystem,
+    fs: &dyn FileSystem,
 ) -> meowctl_starlark::Platform {
-    platform
+    if platform.os != "linux" {
+        return platform;
+    }
+    match fs.read(std::path::Path::new("/etc/os-release")) {
+        Ok(bytes) => platform.with_os_release(&String::from_utf8_lossy(&bytes)),
+        Err(_) => platform,
+    }
 }
 
 #[cfg(test)]
