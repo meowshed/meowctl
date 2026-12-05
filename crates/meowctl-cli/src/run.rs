@@ -24,7 +24,6 @@ mod writing;
 ///
 /// The binary's whole body: everything a process needs that a library must
 /// not do happens here.
-#[must_use]
 pub fn main() -> ExitCode {
     let parsed = match Cli::try_parse() {
         Ok(parsed) => parsed,
@@ -45,7 +44,6 @@ pub fn main() -> ExitCode {
 /// Runs an already-parsed command line.
 ///
 /// Separate from [`main`] so a test drives it without a process.
-#[must_use]
 pub fn run(cli: Cli) -> ExitCode {
     // Before anything is drawn, so an interrupt during the first frame still
     // puts the cursor back; see [REQ-3414].
