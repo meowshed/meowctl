@@ -256,3 +256,58 @@ fn each_phase_set_plans_its_own_phases() {
         assert_eq!(phases, expected, "{set}");
     }
 }
+
+/// [REQ-3103] removing a tool runs no uninstall hook of the package manager it
+/// was reached through, which stays in the plan as filtered out (BUG-0070).
+#[test]
+fn removing_a_tool_leaves_its_package_manager_alone() {
+    let config = Config::new()
+        .declaring(
+            Declaration::new("test-brew").after(&["brew"]),
+            &plain("test-brew"),
+        )
+        .holding("brew", &plain("brew"));
+    let graph = graph_of(&config, &macos()).expect("the graph builds");
+    let filter = ["test-brew".to_owned()];
+    let plan = Plan::compute(
+        &graph,
+        PhaseSet::Uninstall,
+        &Inputs {
+            filter: &filter,
+            ..Inputs::default()
+        },
+    );
+
+    let running: Vec<(Phase, &str)> = plan
+        .running()
+        .map(|s| (s.phase, s.component.as_str()))
+        .collect();
+    assert!(
+        running.iter().all(|(_, c)| *c == "test-brew"),
+        "only the tool runs: {running:?}"
+    );
+    assert!(
+        plan.steps
+            .iter()
+            .any(|s| s.component.as_str() == "brew" && s.skipped == Some(SkipReason::FilteredOut)),
+        "the manager is named with its reason"
+    );
+}
+
+/// [REQ-3103] installing a tool still installs what it was reached through.
+#[test]
+fn installing_a_tool_still_installs_its_package_manager() {
+    let config = Config::new()
+        .declaring(
+            Declaration::new("test-brew").after(&["brew"]),
+            &plain("test-brew"),
+        )
+        .holding("brew", &plain("brew"));
+    let graph = graph_of(&config, &macos()).expect("the graph builds");
+    let plan = Plan::compute(&graph, PhaseSet::Install, &Inputs::default());
+    assert!(
+        plan.running()
+            .any(|s| s.phase == Phase::Install && s.component.as_str() == "brew"),
+        "brew installs"
+    );
+}
