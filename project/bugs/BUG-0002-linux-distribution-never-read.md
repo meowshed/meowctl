@@ -4,8 +4,9 @@ artifact: bug
 status: approved
 severity: critical
 violates: REQ-2341
+enters: implement
 found: 2026-09-27
-revised: 2026-09-27
+revised: 2026-12-05
 issue: 138
 ---
 
@@ -62,3 +63,19 @@ manager" (medium: inferred from #32 and [REQ-3012], not evaluated on Linux).
 
 Open. The fix adds a test that fails when `distro` is empty on a Linux CI
 runner.
+
+## Plan
+
+1. `Platform::with_os_release` in `crates/meowctl-starlark/src/platform.rs`
+   fills `distro`, `distro_like` and `version_id` from the text of an
+   `/etc/os-release`: `ID`, `ID_LIKE` and `VERSION_ID`, with quotes removed and
+   `ID` and `ID_LIKE` lower-cased, as `linuxDistroInfo` does. It keeps the
+   whole `ID_LIKE` value where `v0.1.0` keeps only its first word, because
+   [REQ-2341] asks for the value and [REQ-2208] needs a Mint machine, whose
+   `ID_LIKE` is `ubuntu debian`, to match a `debian` case. Tests parse Ubuntu,
+   Mint and Fedora files and an empty one.
+2. `meowctl-cli` reads `/etc/os-release` through the session's `FileSystem` on
+   Linux and passes the filled `Platform` down from `crates/meowctl-cli/src/run.rs`.
+   A missing or unreadable file leaves the fields empty [REQ-2342]. A test that
+   runs only on Linux fails when `distro` comes back empty on the runner. `wsl`
+   stays `false`: no requirement asks for WSL detection, and `v0.1.0` has none.
