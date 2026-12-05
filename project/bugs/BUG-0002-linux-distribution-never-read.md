@@ -1,7 +1,8 @@
 ---
 id: BUG-0002
 artifact: bug
-status: approved
+status: done
+pr: 182
 severity: critical
 violates: REQ-2341
 enters: implement
@@ -61,8 +62,11 @@ manager" (medium: inferred from #32 and [REQ-3012], not evaluated on Linux).
 
 ## Closed by
 
-Open. The fix adds a test that fails when `distro` is empty on a Linux CI
-runner.
+`this_linux_machine_reports_its_distribution` in `crates/meowctl-cli/src/run.rs`
+runs on every Linux test job and fails when `/etc/os-release` gives no `ID`.
+`linux_reads_the_distribution_from_os_release` beside it, and the
+`os_release` tests in `crates/meowctl-starlark/src/platform.rs`, check the
+parsing on any machine.
 
 ## Plan
 
