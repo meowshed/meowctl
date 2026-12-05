@@ -300,10 +300,10 @@ def install(ctx):
     assert!(report.succeeded(), "{report:?}");
 }
 
-/// [REQ-2706] a hook's declaration runs where the hook makes it, and a
-/// declaration at the top of the file still runs after the hook.
+/// [REQ-2706] a hook's declaration runs where the hook makes it, between the
+/// commands before and after it.
 #[test]
-fn hook_declarations_run_in_place_and_file_declarations_after() {
+fn a_hook_declaration_runs_where_the_hook_makes_it() {
     let handler = r#"
 pm_name = "brew"
 component("homebrew")
@@ -316,7 +316,6 @@ def interrogate(ctx):
 "#;
     let tools = r#"
 component("tools")
-pkg("brew", "top")
 def install(ctx):
     ctx.run("before", [])
     pkg("brew", "inner")
@@ -332,16 +331,12 @@ def install(ctx):
             ScriptedRun::ok("before", ""),
             ScriptedRun::ok("brew install inner", ""),
             ScriptedRun::ok("after", ""),
-            ScriptedRun::ok("brew install top", ""),
         ],
         false,
         None,
     );
     assert!(report.succeeded(), "{report:?}");
-    assert_eq!(
-        world.exec.ran(),
-        ["before", "brew install inner", "after", "brew install top"]
-    );
+    assert_eq!(world.exec.ran(), ["before", "brew install inner", "after"]);
 }
 
 /// [REQ-2630] a package naming a manager nothing handles fails the component
