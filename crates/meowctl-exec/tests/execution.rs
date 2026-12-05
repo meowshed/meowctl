@@ -377,3 +377,49 @@ fn a_blank_line_inside_the_output_survives() {
         .collect();
     assert_eq!(lines, ["one", "", "two"]);
 }
+
+/// A directory of its own under the system's temporary directory, holding one
+/// executable script that prints `found`.
+#[cfg(unix)]
+fn directory_with_script(tag: &str, program: &str) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = std::env::temp_dir().join(format!("meowctl-{tag}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("make the directory");
+    let script = dir.join(program);
+    std::fs::write(&script, "#!/bin/sh\necho found\n").expect("write the script");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    dir
+}
+
+/// [REQ-2825] a program in a directory `add_path` prepended is found by a
+/// later run, and runs (BUG-0060).
+#[cfg(unix)]
+#[test]
+fn a_run_finds_a_program_in_a_prepended_directory() {
+    let dir = directory_with_script("prepended", "meowctl-only-here");
+    let exec = RealExecutor::new();
+    let before = exec.run(&Command::new("meowctl-only-here"), &mut |_| {});
+    assert!(
+        matches!(before, Err(ExecError::NotOnPath { .. })),
+        "{before:?}"
+    );
+
+    meowctl_exec::prepend_path(&dir);
+    let got = exec
+        .run(&Command::new("meowctl-only-here"), &mut |_| {})
+        .expect("it is found after add_path");
+    assert_eq!(got.stdout, "found\n");
+}
+
+/// [REQ-2906] prepending a directory that is already first changes nothing.
+#[cfg(unix)]
+#[test]
+fn prepending_the_first_directory_again_changes_nothing() {
+    let dir = directory_with_script("twice", "meowctl-twice");
+    meowctl_exec::prepend_path(&dir);
+    meowctl_exec::prepend_path(&dir);
+    let path = meowctl_exec::search_path();
+    let entries: Vec<_> = std::env::split_paths(&path).collect();
+    assert_eq!(entries.first(), Some(&dir), "first");
+    assert_eq!(entries.iter().filter(|e| **e == dir).count(), 1, "once");
+}

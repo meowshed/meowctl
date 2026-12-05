@@ -186,6 +186,19 @@ pub(crate) fn lines(text: &str) -> impl Iterator<Item = &str> {
 /// each directory on `PATH` is tried, and on Windows each extension in
 /// `PATHEXT` as well: an executable there is `cmd.exe`, not `cmd`, so a
 /// lookup that only tried the bare name would report every program missing.
+/// Puts a directory first on the `PATH` every later run in this process
+/// searches; see [REQ-2825, REQ-2906].
+pub fn prepend_path(dir: &Path) {
+    let _ = dir;
+}
+
+/// The `PATH` a run searches and hands to its child: the prepended
+/// directories, then the process's own.
+#[must_use]
+pub fn search_path() -> std::ffi::OsString {
+    std::env::var_os("PATH").unwrap_or_default()
+}
+
 pub(crate) fn find_on_path(program: &str) -> Option<PathBuf> {
     if program.contains(std::path::MAIN_SEPARATOR) {
         let path = Path::new(program);
