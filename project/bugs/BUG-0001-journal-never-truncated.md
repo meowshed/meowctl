@@ -1,7 +1,7 @@
 ---
 id: BUG-0001
 artifact: bug
-status: approved
+status: done
 severity: critical
 violates: REQ-2025
 found: 2026-09-27

@@ -1,7 +1,7 @@
 ---
 id: BUG-0045
 artifact: bug
-status: approved
+status: done
 severity: critical
 enters: requirements
 found: 2026-10-31

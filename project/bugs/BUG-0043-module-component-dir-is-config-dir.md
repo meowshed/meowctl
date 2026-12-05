@@ -1,7 +1,7 @@
 ---
 id: BUG-0043
 artifact: bug
-status: approved
+status: done
 severity: critical
 violates: REQ-2803
 enters: implement
