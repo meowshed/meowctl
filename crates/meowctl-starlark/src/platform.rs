@@ -45,8 +45,24 @@ impl Platform {
 
     /// This platform with the distribution fields taken from the text of an
     /// `/etc/os-release`; see [REQ-2341].
+    ///
+    /// The names are lower-cased as `linuxDistroInfo` lower-cases them, but
+    /// `ID_LIKE` keeps every word where `v0.1.0` keeps the first, because a
+    /// Mint machine's `ubuntu debian` has to match a `debian` case [REQ-2208].
     #[must_use]
-    pub fn with_os_release(self, _text: &str) -> Self {
+    pub fn with_os_release(mut self, text: &str) -> Self {
+        for line in text.lines() {
+            let Some((key, value)) = line.trim().split_once('=') else {
+                continue;
+            };
+            let value = value.trim().trim_matches(|c| c == '"' || c == '\'');
+            match key {
+                "ID" => self.distro = value.to_lowercase(),
+                "ID_LIKE" => self.distro_like = value.to_lowercase(),
+                "VERSION_ID" => self.version_id = value.to_owned(),
+                _ => {}
+            }
+        }
         self
     }
 
