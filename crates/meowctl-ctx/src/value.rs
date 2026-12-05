@@ -408,6 +408,11 @@ fn general_methods(builder: &mut MethodsBuilder) {
     ) -> anyhow::Result<starlark::values::none::NoneType> {
         let core = core(this)?;
         if !dir.is_empty() {
+            // A dry run runs nothing that needs it, and `starAddPath` leaves
+            // the environment alone there too.
+            if !core.capabilities.dry_run {
+                meowctl_exec::prepend_path(std::path::Path::new(&dir));
+            }
             core.effects.emit(Event::PathPrepended { directory: dir });
         }
         Ok(starlark::values::none::NoneType)
