@@ -2,9 +2,9 @@
 id: SPC-2600
 artifact: spec
 status: live
-revised: 2026-09-27
+revised: 2026-12-05
 checked-at:
-states: [REQ-2601, REQ-2602, REQ-2603, REQ-2604, REQ-2610, REQ-2611, REQ-2612, REQ-2613, REQ-2614, REQ-2615, REQ-2620, REQ-2621, REQ-2630, REQ-2631, REQ-2632, REQ-2700, REQ-2701, REQ-2702, REQ-2703, REQ-2704]
+states: [REQ-2601, REQ-2602, REQ-2603, REQ-2604, REQ-2610, REQ-2611, REQ-2612, REQ-2613, REQ-2614, REQ-2615, REQ-2620, REQ-2621, REQ-2630, REQ-2631, REQ-2632, REQ-2700, REQ-2701, REQ-2702, REQ-2703, REQ-2704, REQ-2706]
 ---
 
 # Package managers
@@ -61,6 +61,11 @@ journaled against the component that asked for the package [REQ-2614] (from
 docs/spec/pm.md, high). Declarations are dispatched in declaration order within
 a component [REQ-2615], and components are processed in the graph order REQ-3013
 defines [REQ-2703] (from docs/spec/pm.md, high).
+
+A declaration made while a hook runs is dispatched before `pkg()`, `unpkg()` or
+`uppkg()` returns, so the hook can run what it just installed [REQ-2706]. A
+declaration at the top level of a file is collected, and dispatched after the
+component's hook.
 
 ### Interrogation
 
