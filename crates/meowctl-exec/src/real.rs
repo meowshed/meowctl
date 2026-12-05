@@ -5,7 +5,9 @@ use std::process::Stdio;
 
 use meowctl_common::{Event, Stream};
 
-use crate::{Command, EventSink, ExecError, ExecResult, Executor, Output, find_on_path, lines};
+use crate::{
+    Command, EventSink, ExecError, ExecResult, Executor, Output, find_on_path, lines, search_path,
+};
 
 /// Runs commands for real.
 #[derive(Debug, Clone, Copy, Default)]
@@ -29,6 +31,9 @@ impl Executor for RealExecutor {
 
         let mut process = std::process::Command::new(&command.program);
         process.args(&command.args);
+        // What `add_path` prepended, under any `PATH` the command sets itself;
+        // see [REQ-2825].
+        process.env("PATH", search_path());
         // The parent environment with the overrides on top, which is what
         // `mergeRunEnv` does: a hook that lost PATH would lose every tool.
         for (key, value) in &command.env {

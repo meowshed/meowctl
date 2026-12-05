@@ -186,17 +186,44 @@ pub(crate) fn lines(text: &str) -> impl Iterator<Item = &str> {
 /// each directory on `PATH` is tried, and on Windows each extension in
 /// `PATHEXT` as well: an executable there is `cmd.exe`, not `cmd`, so a
 /// lookup that only tried the bare name would report every program missing.
+/// The directories `add_path` prepended, most recent first.
+///
+/// Kept here rather than written into the process environment, because
+/// `std::env::set_var` is `unsafe` and the workspace denies `unsafe`; the
+/// effect on every later run is the same as `starAddPath`'s `os.Setenv`.
+static PREPENDED: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
 /// Puts a directory first on the `PATH` every later run in this process
 /// searches; see [REQ-2825, REQ-2906].
+///
+/// A directory that is already first is left alone.
 pub fn prepend_path(dir: &Path) {
-    let _ = dir;
+    let Ok(mut prepended) = PREPENDED.lock() else {
+        return;
+    };
+    let first = std::env::split_paths(&joined(&prepended)).next();
+    if first.as_deref() != Some(dir) {
+        prepended.insert(0, dir.to_path_buf());
+    }
 }
 
 /// The `PATH` a run searches and hands to its child: the prepended
 /// directories, then the process's own.
 #[must_use]
 pub fn search_path() -> std::ffi::OsString {
-    std::env::var_os("PATH").unwrap_or_default()
+    PREPENDED
+        .lock()
+        .map(|prepended| joined(&prepended))
+        .unwrap_or_else(|_| std::env::var_os("PATH").unwrap_or_default())
+}
+
+fn joined(prepended: &[PathBuf]) -> std::ffi::OsString {
+    let process = std::env::var_os("PATH").unwrap_or_default();
+    let entries = prepended
+        .iter()
+        .cloned()
+        .chain(std::env::split_paths(&process));
+    std::env::join_paths(entries).unwrap_or(process)
 }
 
 pub(crate) fn find_on_path(program: &str) -> Option<PathBuf> {
@@ -204,7 +231,7 @@ pub(crate) fn find_on_path(program: &str) -> Option<PathBuf> {
         let path = Path::new(program);
         return path.is_file().then(|| path.to_path_buf());
     }
-    let path = std::env::var_os("PATH")?;
+    let path = search_path();
     std::env::split_paths(&path).find_map(|dir| executable_in(&dir, program))
 }
 
