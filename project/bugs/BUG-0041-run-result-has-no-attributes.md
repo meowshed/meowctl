@@ -1,7 +1,7 @@
 ---
 id: BUG-0041
 artifact: bug
-status: approved
+status: done
 severity: major
 violates: REQ-2820
 enters: implement
