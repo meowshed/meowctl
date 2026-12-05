@@ -400,6 +400,7 @@ impl<'a> Runner<'a> {
         self.evaluator
             .set_package_managers(std::sync::Arc::new(Interrogator {
                 handlers: self.handler_sources(),
+                registry: self.registry.clone(),
                 effects: effects.clone(),
                 capabilities: self.capabilities(component, phase),
                 platform: self.settings.platform.clone(),
@@ -468,19 +469,7 @@ impl<'a> Runner<'a> {
         phase: Phase,
         declaration: &meowctl_starlark::PackageDecl,
     ) -> Result<(), PmError> {
-        // An uninstall declaration in an install phase is not this phase's
-        // business, which is what `Dispatch`'s phase switch decides.
-        let wanted = match declaration.action {
-            PackageAction::Install => matches!(
-                phase,
-                Phase::Install | Phase::InstallConfigure | Phase::Upgrade
-            ),
-            PackageAction::Uninstall => {
-                matches!(phase, Phase::Uninstall | Phase::UninstallCleanup)
-            }
-            PackageAction::Update => matches!(phase, Phase::Update | Phase::Upgrade),
-        };
-        if !wanted {
+        if !wanted(declaration.action, phase) {
             return Ok(());
         }
 
@@ -595,6 +584,7 @@ impl<'a> Runner<'a> {
 #[derive(Debug)]
 struct Interrogator {
     handlers: BTreeMap<String, (String, String)>,
+    registry: Registry,
     effects: Effects,
     capabilities: Capabilities,
     platform: Platform,
@@ -637,6 +627,69 @@ impl meowctl_starlark::PackageManagers for Interrogator {
                 "{name}'s interrogate returned something that is not a list of strings"
             ))
         })
+    }
+
+    /// Runs the handler for a declaration made inside a hook, before the
+    /// declaring `pkg()` returns, as `v0.1.0`'s `builtinPkg` does; see
+    /// [REQ-2706].
+    ///
+    /// The same phase filter, handler call and failure message as
+    /// `Runner::dispatch`, with the asking component's `ctx` [REQ-2614].
+    fn dispatch(
+        &self,
+        declaration: &meowctl_starlark::PackageDecl,
+    ) -> meowctl_starlark::StarlarkResult<bool> {
+        let failed = |e: PmError| meowctl_starlark::StarlarkError::Evaluation {
+            message: e.to_string(),
+            span: None,
+            load_chain: Vec::new(),
+        };
+        if !wanted(declaration.action, self.capabilities.phase) {
+            return Ok(true);
+        }
+        let call = self.registry.call_for(declaration).map_err(failed)?;
+        let Some((name, source)) = self.handlers.get(&call.manager) else {
+            return Err(failed(PmError::NoHandler {
+                manager: call.manager.clone(),
+                registered: self.registry.managers(),
+            }));
+        };
+
+        let ctx = Ctx::new(self.capabilities.clone(), self.effects.clone());
+        let argument = HandlerCall {
+            ctx: Restricted::new(ctx, Surface::for_phase(self.capabilities.phase)),
+            positional: call.positional.clone(),
+            keyword: call.keyword.clone(),
+        };
+        let loader = meowctl_starlark::NoLoader;
+        Evaluator::new(self.platform.clone(), &loader)
+            .call_hook(name, source, call.function, &argument)
+            .map_err(|e| {
+                failed(PmError::from(HandlerFailure {
+                    manager: call.manager.clone(),
+                    package: declaration.name.clone(),
+                    component: self.capabilities.component.clone(),
+                    handler: call.component.clone(),
+                    function: call.function.to_owned(),
+                    reason: e.to_string(),
+                }))
+            })?;
+        Ok(true)
+    }
+}
+
+/// Whether a declaration belongs to the phase running.
+///
+/// An uninstall declaration in an install phase is not this phase's business,
+/// which is what `Dispatch`'s phase switch decides.
+fn wanted(action: PackageAction, phase: Phase) -> bool {
+    match action {
+        PackageAction::Install => matches!(
+            phase,
+            Phase::Install | Phase::InstallConfigure | Phase::Upgrade
+        ),
+        PackageAction::Uninstall => matches!(phase, Phase::Uninstall | Phase::UninstallCleanup),
+        PackageAction::Update => matches!(phase, Phase::Update | Phase::Upgrade),
     }
 }
 
