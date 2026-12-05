@@ -253,6 +253,7 @@ fn dispatch(
     let recorder = Arc::clone(&collected);
     let verbose = cli.global.verbose;
 
+    let platform = platform(&*fs);
     let mut session = Session {
         layout: Layout::new(root),
         fs,
@@ -268,7 +269,7 @@ fn dispatch(
                 held.push(event);
             }
         })),
-        platform: meowctl_starlark::Platform::current(),
+        platform,
         environment,
         home,
         cache,
@@ -308,4 +309,82 @@ fn dispatch(
 pub(crate) fn completions(shell: clap_complete::Shell) {
     let mut command = Cli::command();
     clap_complete::generate(shell, &mut command, "meowctl", &mut std::io::stdout());
+}
+
+/// The machine a run happens on, with the Linux distribution filled in.
+///
+/// This crate is the only one that reads the machine, so the distribution is
+/// read here and passed down; see [REQ-2341].
+fn platform(fs: &dyn FileSystem) -> meowctl_starlark::Platform {
+    with_distribution(meowctl_starlark::Platform::current(), fs)
+}
+
+/// The platform with the distribution fields from `/etc/os-release` on
+/// Linux. A missing or unreadable file leaves them empty; see [REQ-2342].
+fn with_distribution(
+    platform: meowctl_starlark::Platform,
+    fs: &dyn FileSystem,
+) -> meowctl_starlark::Platform {
+    if platform.os != "linux" {
+        return platform;
+    }
+    match fs.read(std::path::Path::new("/etc/os-release")) {
+        Ok(bytes) => platform.with_os_release(&String::from_utf8_lossy(&bytes)),
+        Err(_) => platform,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use meowctl_fs::MemFs;
+    use meowctl_starlark::Platform;
+
+    use super::*;
+
+    fn linux() -> Platform {
+        Platform {
+            os: "linux".to_owned(),
+            ..Platform::default()
+        }
+    }
+
+    /// [REQ-2341] on Linux the distribution comes from `/etc/os-release`.
+    #[test]
+    fn linux_reads_the_distribution_from_os_release() {
+        let fs = MemFs::new();
+        fs.seed("/etc/os-release", "ID=debian\nVERSION_ID=\"13\"\n");
+        let platform = with_distribution(linux(), &fs);
+        assert_eq!(platform.distro, "debian");
+        assert_eq!(platform.version_id, "13");
+        assert!(platform.matches("//platform:linux-debian"));
+    }
+
+    /// [REQ-2342] with no `/etc/os-release` the fields stay empty and nothing
+    /// fails.
+    #[test]
+    fn a_missing_os_release_leaves_the_distribution_empty() {
+        let platform = with_distribution(linux(), &MemFs::new());
+        assert_eq!(platform, linux());
+    }
+
+    /// [REQ-2341] the file is read only on Linux.
+    #[test]
+    fn other_systems_do_not_read_os_release() {
+        let fs = MemFs::new();
+        fs.seed("/etc/os-release", "ID=debian\n");
+        let macos = Platform {
+            os: "macos".to_owned(),
+            ..Platform::default()
+        };
+        assert_eq!(with_distribution(macos.clone(), &fs), macos);
+    }
+
+    /// [REQ-2341] and BUG-0002: on a real Linux machine the distribution is
+    /// never empty, which is what failed before the fix.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn this_linux_machine_reports_its_distribution() {
+        let platform = platform(&meowctl_fs::RealFs::new());
+        assert_ne!(platform.distro, "", "/etc/os-release gave no ID");
+    }
 }
