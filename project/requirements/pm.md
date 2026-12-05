@@ -389,3 +389,19 @@ nothing that would reverse it (from docs/design/0.2.0-requirement-tradeoffs.md,
 high).
 
 Migrated from `R-PM-031` in `docs/spec/pm.md`, its second obligation.
+
+## REQ-2706
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-2600
+- verification: behavioural
+
+A `pkg()`, `unpkg()` or `uppkg()` called while a hook runs MUST be dispatched
+to its handler before the call returns.
+
+A hook that installs a tool and then runs it depends on this, and the standard
+library's `flatpak`, `luarocks` and `python` components do. `v0.1.0`'s
+`builtinPkg` dispatches a hook-level call immediately and defers only a
+declaration made at the top level of a file (BUG-0050).

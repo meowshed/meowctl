@@ -271,6 +271,74 @@ def interrogate(ctx):
     assert_eq!(world.exec.ran(), ["brew install git"]);
 }
 
+/// [REQ-2706] a package a hook declares is installed before `pkg()` returns,
+/// so the hook can use it on the next line, as `v0.1.0` allows (BUG-0050).
+#[test]
+fn a_hook_can_use_a_package_it_just_declared() {
+    let handler = r#"
+pm_name = "brew"
+component("homebrew")
+def install_pkg(ctx, name, version, **kwargs):
+    ctx.write_file(ctx.home + "/installed-" + name, "x")
+def uninstall_pkg(ctx, name, version, **kwargs):
+    pass
+def interrogate(ctx):
+    return []
+"#;
+    let tools = r#"
+component("tools")
+def install(ctx):
+    pkg("brew", "git")
+    if not ctx.file_exists(ctx.home + "/installed-git"):
+        fail("git is not installed yet")
+"#;
+    let config = Config::new()
+        .declaring(Declaration::new("homebrew"), handler)
+        .declaring(Declaration::new("tools").after(&["homebrew"]), tools);
+
+    let (report, _) = run(&config, Vec::new(), false, None);
+    assert!(report.succeeded(), "{report:?}");
+}
+
+/// [REQ-2706] a hook's declaration runs where the hook makes it, between the
+/// commands before and after it.
+#[test]
+fn a_hook_declaration_runs_where_the_hook_makes_it() {
+    let handler = r#"
+pm_name = "brew"
+component("homebrew")
+def install_pkg(ctx, name, version, **kwargs):
+    ctx.run("brew", ["install", name])
+def uninstall_pkg(ctx, name, version, **kwargs):
+    pass
+def interrogate(ctx):
+    return []
+"#;
+    let tools = r#"
+component("tools")
+def install(ctx):
+    ctx.run("before", [])
+    pkg("brew", "inner")
+    ctx.run("after", [])
+"#;
+    let config = Config::new()
+        .declaring(Declaration::new("homebrew"), handler)
+        .declaring(Declaration::new("tools").after(&["homebrew"]), tools);
+
+    let (report, world) = run(
+        &config,
+        vec![
+            ScriptedRun::ok("before", ""),
+            ScriptedRun::ok("brew install inner", ""),
+            ScriptedRun::ok("after", ""),
+        ],
+        false,
+        None,
+    );
+    assert!(report.succeeded(), "{report:?}");
+    assert_eq!(world.exec.ran(), ["before", "brew install inner", "after"]);
+}
+
 /// [REQ-2630] a package naming a manager nothing handles fails the component
 /// that declared it, and says what is registered.
 #[test]

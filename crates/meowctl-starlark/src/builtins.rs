@@ -35,6 +35,28 @@ pub(crate) struct Context {
     pub(crate) platform: Platform,
     /// Where `query_pm` sends its question; see [REQ-2205].
     pub(crate) package_managers: std::sync::Arc<dyn crate::PackageManagers>,
+    /// Whether a hook is running, which is when a package declaration is
+    /// dispatched at once rather than collected; see [REQ-2706].
+    pub(crate) in_hook: std::cell::Cell<bool>,
+}
+
+/// Dispatches a package declaration made inside a hook, or collects it.
+///
+/// `v0.1.0`'s `builtinPkg` dispatches a hook-level call through the `ctx`'s
+/// registry before returning and defers only a top-level one, so a hook can
+/// run what it just installed; see [REQ-2706].
+fn declare_package(eval: &Evaluator<'_, '_, '_>, declaration: PackageDecl) -> anyhow::Result<()> {
+    let context = context(eval)?;
+    if context.in_hook.get()
+        && context
+            .package_managers
+            .dispatch(&declaration)
+            .map_err(|e| anyhow::anyhow!("{e}"))?
+    {
+        return Ok(());
+    }
+    context.accumulator.push_package(declaration);
+    Ok(())
 }
 
 /// The context of the evaluation a builtin is running in.
@@ -128,13 +150,16 @@ pub(crate) fn meowctl_globals(builder: &mut GlobalsBuilder) {
         #[starlark(kwargs)] kwargs: SmallMap<String, Value<'v>>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
-        context(eval)?.accumulator.push_package(PackageDecl {
-            action: PackageAction::Install,
-            name,
-            version: version.unwrap_or_default(),
-            manager,
-            extra: flatten_kwargs(&kwargs),
-        });
+        declare_package(
+            eval,
+            PackageDecl {
+                action: PackageAction::Install,
+                name,
+                version: version.unwrap_or_default(),
+                manager,
+                extra: flatten_kwargs(&kwargs),
+            },
+        )?;
         Ok(NoneType)
     }
 
@@ -146,13 +171,16 @@ pub(crate) fn meowctl_globals(builder: &mut GlobalsBuilder) {
         #[starlark(kwargs)] kwargs: SmallMap<String, Value<'v>>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
-        context(eval)?.accumulator.push_package(PackageDecl {
-            action: PackageAction::Uninstall,
-            name,
-            version: version.unwrap_or_default(),
-            manager,
-            extra: flatten_kwargs(&kwargs),
-        });
+        declare_package(
+            eval,
+            PackageDecl {
+                action: PackageAction::Uninstall,
+                name,
+                version: version.unwrap_or_default(),
+                manager,
+                extra: flatten_kwargs(&kwargs),
+            },
+        )?;
         Ok(NoneType)
     }
 
@@ -164,13 +192,16 @@ pub(crate) fn meowctl_globals(builder: &mut GlobalsBuilder) {
         #[starlark(kwargs)] kwargs: SmallMap<String, Value<'v>>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
-        context(eval)?.accumulator.push_package(PackageDecl {
-            action: PackageAction::Update,
-            name,
-            version: version.unwrap_or_default(),
-            manager,
-            extra: flatten_kwargs(&kwargs),
-        });
+        declare_package(
+            eval,
+            PackageDecl {
+                action: PackageAction::Update,
+                name,
+                version: version.unwrap_or_default(),
+                manager,
+                extra: flatten_kwargs(&kwargs),
+            },
+        )?;
         Ok(NoneType)
     }
 

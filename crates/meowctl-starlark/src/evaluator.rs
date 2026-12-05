@@ -10,7 +10,7 @@ use starlark::eval::{Evaluator as StarlarkEvaluator, FileLoader};
 use starlark::syntax::{AstModule, Dialect};
 use starlark::values::{Heap, Value};
 
-use crate::accumulator::{Accumulator, Declarations};
+use crate::accumulator::{Accumulator, Declarations, PackageDecl};
 use crate::builtins::{Context, meowctl_globals};
 use crate::platform::Platform;
 use crate::{StarlarkError, StarlarkResult};
@@ -55,6 +55,20 @@ pub trait PackageManagers: std::fmt::Debug {
     ///
     /// When nothing handles the manager, or when its `interrogate` fails.
     fn interrogate(&self, manager: &str) -> StarlarkResult<Vec<String>>;
+
+    /// Hands a package declaration made inside a hook to its handler.
+    ///
+    /// Returns whether it was dispatched. The default dispatches nothing, so
+    /// an evaluation with no engine behind it collects the declaration as
+    /// before; see [REQ-2706].
+    ///
+    /// # Errors
+    ///
+    /// When nothing handles the manager, or when the handler fails.
+    fn dispatch(&self, declaration: &PackageDecl) -> StarlarkResult<bool> {
+        let _ = declaration;
+        Ok(false)
+    }
 }
 
 /// A set of package managers with nothing in it.
@@ -278,6 +292,7 @@ impl<'a> Evaluator<'a> {
             accumulator: Accumulator::new(),
             platform: self.platform.clone(),
             package_managers: Arc::clone(&self.package_managers.borrow()),
+            in_hook: std::cell::Cell::new(false),
         };
         let loader = CachingLoader {
             inner: self.loader,
@@ -375,6 +390,7 @@ impl<'a> Evaluator<'a> {
             let mut eval = StarlarkEvaluator::new(&module);
             eval.set_loader(&loader);
             eval.extra = Some(&context);
+            context.in_hook.set(true);
             let returned = eval
                 .eval_function(function, &positional, &borrowed)
                 .map_err(|e| evaluation_error(&e, &loader.chain.borrow()))?;
@@ -483,6 +499,7 @@ impl FileLoader for CachingLoader<'_> {
             accumulator: Accumulator::new(),
             platform: self.platform.clone(),
             package_managers: Arc::clone(&self.package_managers.borrow()),
+            in_hook: std::cell::Cell::new(false),
         };
 
         let frozen = Module::with_temp_heap(|module| {
