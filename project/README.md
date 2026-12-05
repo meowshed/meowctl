@@ -64,3 +64,4 @@ writes one index block per file and three kinds share this one.
 | [BUG-0045](bugs/BUG-0045-undo-deletes-replaced-config-link.md) | Undoing a `link_file` that replaced a symlink deletes the link | approved |
 | [BUG-0046](bugs/BUG-0046-dry-run-refuses-linked-directory.md) | A dry run refuses to write into a directory reached through a symlink | approved |
 | [BUG-0050](bugs/BUG-0050-pkg-in-a-hook-installs-too-late.md) | A `pkg()` inside a hook installs the package only after the hook returns | done |
+| [BUG-0060](bugs/BUG-0060-add-path-never-reaches-run.md) | `ctx.add_path` never reaches the `PATH` a later `ctx.run` searches | approved |
