@@ -1,7 +1,8 @@
 ---
 id: BUG-0060
 artifact: bug
-status: approved
+status: done
+pr: 185
 severity: major
 violates: REQ-2825
 enters: implement
@@ -52,7 +53,10 @@ lost.
 
 ## Closed by
 
-Open.
+`a_run_finds_a_program_in_a_prepended_directory` and
+`prepending_the_first_directory_again_changes_nothing` in
+`crates/meowctl-exec/tests/execution.rs` run a script that only a prepended
+directory holds, and fail if a run can't find it.
 
 ## Plan
 
