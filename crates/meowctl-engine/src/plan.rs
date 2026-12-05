@@ -122,6 +122,19 @@ fn skip_reason(
         return Some(SkipReason::FilteredOut);
     }
 
+    // A component the configuration did not declare is in the graph for
+    // ordering only when uninstalling: removing one tool must not uninstall
+    // the package manager it was reached through, which is what `v0.1.0`'s
+    // `runLifecyclePhaseSet` keeps out of the seed; see [REQ-3103].
+    if !component.declared
+        && matches!(
+            phase,
+            Phase::UninstallCheck | Phase::Uninstall | Phase::UninstallCleanup
+        )
+    {
+        return Some(SkipReason::FilteredOut);
+    }
+
     // `--force` re-runs everything, which is what `Runner.Force` does.
     if inputs.force {
         return None;
