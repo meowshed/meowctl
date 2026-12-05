@@ -405,3 +405,19 @@ A hook that installs a tool and then runs it depends on this, and the standard
 library's `flatpak`, `luarocks` and `python` components do. `v0.1.0`'s
 `builtinPkg` dispatches a hook-level call immediately and defers only a
 declaration made at the top level of a file (BUG-0050).
+
+## REQ-2708
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-2600
+- verification: behavioural
+
+A `repo()` called while a hook runs MUST be dispatched to its handler's
+`add_repo` before the call returns.
+
+A hook that adds a repository and then installs from it depends on this, and
+the standard library's `mise` component does on Fedora and Debian. `v0.1.0`'s
+`builtinRepo` dispatches a hook-level call immediately, as `builtinPkg` does
+(BUG-0080).
