@@ -530,9 +530,21 @@ pub(super) fn apply(
 
 /// The last line of a run that finished, naming how many components did
 /// work; see [REQ-3592].
+///
+/// A phase in which nothing had work prints only its heading, so without this
+/// line a finished run looks like one that stopped.
 fn finished_line(phase_set: PhaseSet, report: &meowctl_engine::Report) -> String {
-    let _ = report;
-    format!("{phase_set}")
+    let worked: BTreeSet<&str> = report
+        .finished
+        .iter()
+        .filter(|(_, _, outcome)| matches!(outcome, meowctl_common::Outcome::Succeeded))
+        .map(|(_, component, _)| component.as_str())
+        .collect();
+    match worked.len() {
+        0 => format!("{phase_set}: finished, no component had anything to do"),
+        1 => format!("{phase_set}: finished, 1 component did work"),
+        n => format!("{phase_set}: finished, {n} components did work"),
+    }
 }
 
 /// The shell `ctx.shell` reports, from `$SHELL`.
