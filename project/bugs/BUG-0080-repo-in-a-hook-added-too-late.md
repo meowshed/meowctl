@@ -1,7 +1,8 @@
 ---
 id: BUG-0080
 artifact: bug
-status: approved
+status: done
+pr: 187
 severity: major
 violates: REQ-2708
 enters: requirements
@@ -51,7 +52,9 @@ installs from it in one hook fails; the failed run rolls back.
 
 ## Closed by
 
-Open.
+`a_hook_can_install_from_a_repository_it_just_added` in
+`crates/meowctl-engine/tests/running.rs` runs a hook that adds a repository and
+installs from it, and fails if `add_repo` runs after the install.
 
 ## Plan
 

@@ -66,4 +66,4 @@ writes one index block per file and three kinds share this one.
 | [BUG-0050](bugs/BUG-0050-pkg-in-a-hook-installs-too-late.md) | A `pkg()` inside a hook installs the package only after the hook returns | done |
 | [BUG-0060](bugs/BUG-0060-add-path-never-reaches-run.md) | `ctx.add_path` never reaches the `PATH` a later `ctx.run` searches | done |
 | [BUG-0070](bugs/BUG-0070-remove-uninstalls-package-manager.md) | `meowctl remove` of one tool runs the uninstall hook of its package manager | done |
-| [BUG-0080](bugs/BUG-0080-repo-in-a-hook-added-too-late.md) | A `repo()` inside a hook adds the repository only after the hook returns | approved |
+| [BUG-0080](bugs/BUG-0080-repo-in-a-hook-added-too-late.md) | A `repo()` inside a hook adds the repository only after the hook returns | done |
