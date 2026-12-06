@@ -1384,3 +1384,34 @@ Added during onboarding from the research on decision 2; the shipped
 `display_width` counts characters, so a wide character can push a row past the
 width, which BUG-0021 records (from crates/meowctl-tui/src/live.rs:458-466,
 high).
+
+## REQ-3372
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-3200
+- verification: behavioural
+
+A run that is not a dry run MUST show the components it skips as already
+completed as one line with their count, and every other skip on a line of its
+own.
+
+A configured machine applies with every component already completed, and a line
+for each of them, 150 on one Mac, hides the few lines that say something.
+A skip for another reason, another platform or a filter, still names its
+component, because a user can act on it; a dry run still lists every skip, as
+REQ-3512 requires (ADR-0070).
+
+## REQ-3373
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-3200
+- verification: behavioural
+
+A phase that runs no component MUST NOT print its heading.
+
+A heading such as `install (0)` with nothing under it says nothing a reader
+needs, and three of them end a run in which nothing ran (ADR-0070).
