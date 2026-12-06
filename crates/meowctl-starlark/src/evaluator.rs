@@ -10,7 +10,7 @@ use starlark::eval::{Evaluator as StarlarkEvaluator, FileLoader};
 use starlark::syntax::{AstModule, Dialect};
 use starlark::values::{Heap, Value};
 
-use crate::accumulator::{Accumulator, Declarations, PackageDecl};
+use crate::accumulator::{Accumulator, Declarations, PackageDecl, RepoDecl};
 use crate::builtins::{Context, meowctl_globals};
 use crate::platform::Platform;
 use crate::{StarlarkError, StarlarkResult};
@@ -66,6 +66,20 @@ pub trait PackageManagers: std::fmt::Debug {
     ///
     /// When nothing handles the manager, or when the handler fails.
     fn dispatch(&self, declaration: &PackageDecl) -> StarlarkResult<bool> {
+        let _ = declaration;
+        Ok(false)
+    }
+
+    /// Hands a repository declaration made inside a hook to its handler's
+    /// `add_repo`.
+    ///
+    /// Returns whether it was dispatched, and the default dispatches nothing,
+    /// as [`PackageManagers::dispatch`] does; see [REQ-2708].
+    ///
+    /// # Errors
+    ///
+    /// When nothing handles the manager, or when the handler fails.
+    fn dispatch_repo(&self, declaration: &RepoDecl) -> StarlarkResult<bool> {
         let _ = declaration;
         Ok(false)
     }

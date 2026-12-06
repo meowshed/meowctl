@@ -339,6 +339,48 @@ def install(ctx):
     assert_eq!(world.exec.ran(), ["before", "brew install inner", "after"]);
 }
 
+/// [REQ-2708] a repository a hook adds is added before `repo()` returns, so
+/// the hook can install from it on the next line (BUG-0080).
+#[test]
+fn a_hook_can_install_from_a_repository_it_just_added() {
+    let handler = r#"
+pm_name = "dnf"
+component("dnf")
+def add_repo(ctx, **kwargs):
+    ctx.run("dnf", ["copr", "enable", kwargs["copr"]])
+def install_pkg(ctx, name, version, **kwargs):
+    ctx.run("dnf", ["install", name])
+def uninstall_pkg(ctx, name, version, **kwargs):
+    pass
+def interrogate(ctx):
+    return []
+"#;
+    let tools = r#"
+component("tools")
+def install(ctx):
+    repo(manager = "dnf", copr = "jdxcode/mise")
+    pkg(manager = "dnf", name = "mise")
+"#;
+    let config = Config::new()
+        .declaring(Declaration::new("dnf"), handler)
+        .declaring(Declaration::new("tools").after(&["dnf"]), tools);
+
+    let (report, world) = run(
+        &config,
+        vec![
+            ScriptedRun::ok("dnf copr enable jdxcode/mise", ""),
+            ScriptedRun::ok("dnf install mise", ""),
+        ],
+        false,
+        None,
+    );
+    assert!(report.succeeded(), "{report:?}");
+    assert_eq!(
+        world.exec.ran(),
+        ["dnf copr enable jdxcode/mise", "dnf install mise"]
+    );
+}
+
 /// [REQ-2630] a package naming a manager nothing handles fails the component
 /// that declared it, and says what is registered.
 #[test]

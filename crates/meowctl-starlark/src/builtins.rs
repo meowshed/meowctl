@@ -211,10 +211,22 @@ pub(crate) fn meowctl_globals(builder: &mut GlobalsBuilder) {
         #[starlark(kwargs)] kwargs: SmallMap<String, Value<'v>>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> anyhow::Result<NoneType> {
-        context(eval)?.accumulator.push_repo(RepoDecl {
+        let declaration = RepoDecl {
             manager: manager.unwrap_or_default(),
             arguments: flatten_kwargs(&kwargs),
-        });
+        };
+        // A hook-level call is added at once, as `builtinRepo` does; see
+        // [REQ-2708].
+        let context = context(eval)?;
+        if context.in_hook.get()
+            && context
+                .package_managers
+                .dispatch_repo(&declaration)
+                .map_err(|e| anyhow::anyhow!("{e}"))?
+        {
+            return Ok(NoneType);
+        }
+        context.accumulator.push_repo(declaration);
         Ok(NoneType)
     }
 
