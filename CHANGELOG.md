@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Changed
 
 - Rewritten in Rust. `v0.2.0` is a ground-up rewrite, not a port: the Starlark
@@ -71,6 +73,16 @@ one of the refusals above.
   missing `--no-rollback`, two `--force`, and `verify` `--dry-run`.
 - The home directory is found on Windows, where it comes from
   `%USERPROFILE%` rather than `$HOME`.
+- `platform()` reports the Linux distribution from `/etc/os-release` again, so
+  components guarded with `distros = [...]`, `apt` and `dnf` among them, run on
+  Linux.
+- A `pkg()` or `repo()` inside a hook takes effect before it returns, as in
+  `v0.1.0`, so the hook can run what it just installed.
+- `ctx.add_path` reaches the `PATH` every later `ctx.run` searches, as in
+  `v0.1.0`.
+- `meowctl remove` of one tool no longer uninstalls the package manager it was
+  reached through. It ran Homebrew's uninstaller when a Homebrew tool was
+  removed.
 
 ## [0.1.0] - 2026-09-19
 
@@ -169,5 +181,6 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/meowshed/meowctl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/meowshed/meowctl/releases/tag/v0.1.0
