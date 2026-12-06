@@ -711,10 +711,9 @@ impl Interrogator {
 /// which is what `Dispatch`'s phase switch decides.
 fn wanted(action: PackageAction, phase: Phase) -> bool {
     match action {
-        PackageAction::Install => matches!(
-            phase,
-            Phase::Install | Phase::InstallConfigure | Phase::Upgrade
-        ),
+        // Not `install_configure`, which `Dispatch` leaves alone: the
+        // package is installed by then; see [REQ-2710].
+        PackageAction::Install => matches!(phase, Phase::Install | Phase::Upgrade),
         PackageAction::Uninstall => matches!(phase, Phase::Uninstall | Phase::UninstallCleanup),
         PackageAction::Update => matches!(phase, Phase::Update | Phase::Upgrade),
     }
