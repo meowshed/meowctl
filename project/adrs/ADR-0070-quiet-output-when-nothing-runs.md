@@ -1,7 +1,8 @@
 ---
 id: ADR-0070
 artifact: adr
-status: approved
+status: done
+pr: 196
 revised: 2026-12-05
 addresses: [REQ-3372, REQ-3373]
 supersedes: []

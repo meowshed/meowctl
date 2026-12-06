@@ -59,5 +59,5 @@
 | [ADR-0051](ADR-0051-read-only-ctx-keeps-add-path.md) | Give a read-only phase a ctx with no mutating methods, keeping `add_path` | done |
 | [ADR-0052](ADR-0052-link-file-undo-restores-replaced-link.md) | Restore the symlink a `link_file` replaced when it is undone | done |
 | [ADR-0060](ADR-0060-say-when-a-run-finishes.md) | End a finished run with one line that says so | done |
-| [ADR-0070](ADR-0070-quiet-output-when-nothing-runs.md) | Count the already-completed components, and drop empty phase headings | approved |
+| [ADR-0070](ADR-0070-quiet-output-when-nothing-runs.md) | Count the already-completed components, and drop empty phase headings | done |
 <!-- /meow-method index -->
