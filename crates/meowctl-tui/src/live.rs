@@ -12,7 +12,7 @@
 
 use std::io::Write;
 
-use meowctl_common::{ComponentId, Event, Level, Outcome};
+use meowctl_common::{ComponentId, Event, Level, Outcome, SkipReason};
 
 use crate::sink::{Sink, describe, role_of};
 use crate::theme::{Role, Theme};
@@ -72,6 +72,9 @@ pub struct LiveSink {
     paused: bool,
     /// True once the cursor has been hidden, so it is shown exactly once.
     hidden: bool,
+    /// Whether the plan's already-completed skips are counted rather than
+    /// listed, which a run that is not a dry run asks for; see [REQ-3372].
+    summarise_completed: bool,
 }
 
 impl std::fmt::Debug for LiveSink {
@@ -89,7 +92,8 @@ impl LiveSink {
     /// Shows the plan's already-completed skips as one count line, for a run
     /// that is not a dry run; see [REQ-3372].
     #[must_use]
-    pub fn summarising_completed(self) -> Self {
+    pub fn summarising_completed(mut self) -> Self {
+        self.summarise_completed = true;
         self
     }
 
@@ -105,6 +109,7 @@ impl LiveSink {
             frame: 0,
             paused: false,
             hidden: false,
+            summarise_completed: false,
         }
     }
 
@@ -276,7 +281,14 @@ impl Sink for LiveSink {
                     &format!("{phase_set}: {running} of {} component(s)", planned.len()),
                 );
                 self.commit(&heading);
+                let mut completed = 0;
                 for (component, skipped) in planned {
+                    if self.summarise_completed
+                        && matches!(skipped, Some(SkipReason::AlreadyCompleted))
+                    {
+                        completed += 1;
+                        continue;
+                    }
                     if let Some(reason) = skipped {
                         let separator = self.theme.symbols().separator;
                         let line = self.item(
@@ -286,13 +298,22 @@ impl Sink for LiveSink {
                         self.commit(&line);
                     }
                 }
+                // The count still says why; see [REQ-3372].
+                if completed > 0 {
+                    let line = self.item(Role::Muted, &format!("{completed} already done"));
+                    self.commit(&line);
+                }
             }
 
+            // A phase that runs nothing has nothing under its heading; see
+            // [REQ-3373].
             Event::PhaseStarted { phase, total } => {
-                let heading = self
-                    .theme
-                    .paint(Role::Accent, &format!("{phase} ({total})"));
-                self.commit(&heading);
+                if *total > 0 {
+                    let heading = self
+                        .theme
+                        .paint(Role::Accent, &format!("{phase} ({total})"));
+                    self.commit(&heading);
+                }
                 self.rows.clear();
                 self.skipped = 0;
             }
