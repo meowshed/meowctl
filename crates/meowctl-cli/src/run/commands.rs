@@ -437,7 +437,8 @@ pub(super) fn apply(
     // from it, transitive ones included; see [REQ-3043, REQ-3116].
     let installed = InstalledLock::read(session.fs.as_ref(), &session.layout.installed())?;
     let ids: Vec<ComponentId> = graph.components().iter().map(|c| c.id.clone()).collect();
-    let stale = stale_components(&ids, &installed.fingerprints(), &fingerprints(&ids, &lock));
+    let current = fingerprints(&ids, &lock);
+    let stale = stale_components(&ids, &installed.fingerprints(), &current);
 
     let sentinel = Sentinel::read(session.fs.as_ref(), &session.layout.state())?;
     let mut progress = Progress::new(sentinel, session.layout.state());
@@ -524,6 +525,22 @@ pub(super) fn apply(
         .map_err(|e| {
             CliError::General(format!("the rollback journal could not be emptied: {e}"))
         })?;
+    // What the next run compares against, so an unchanged module is not run
+    // again; see [REQ-1230, REQ-3043].
+    if phase_set == PhaseSet::Install {
+        let declared: Vec<(String, String)> = graph
+            .components()
+            .iter()
+            .filter(|c| c.declared)
+            .map(|c| {
+                let name = c.logical_name().to_owned();
+                let version = current.get(&name).cloned().unwrap_or_default();
+                (name, version)
+            })
+            .collect();
+        let records = installed_after(&installed.fingerprints(), &declared, !filter.is_empty());
+        InstalledLock::write(session.fs.as_ref(), &session.layout.installed(), &records)?;
+    }
     let line = finished_line(phase_set, &report);
     let events = Arc::clone(&session.events);
     emit_last(&events, &mut |event| session.sink.handle(&event), line);
@@ -535,14 +552,23 @@ pub(super) fn apply(
 /// Every declared component with its current module fingerprint; for a run
 /// scoped to some components, the earlier records with those updated, which
 /// is `computeNewInstalled`; see [REQ-1230].
-#[allow(dead_code)] // wired into `apply` with the fix
 fn installed_after(
     previous: &BTreeMap<String, String>,
     declared: &[(String, String)],
     scoped: bool,
 ) -> Vec<InstalledComponent> {
-    let _ = (previous, declared, scoped);
-    Vec::new()
+    let mut records: BTreeMap<String, String> = if scoped {
+        previous.clone()
+    } else {
+        BTreeMap::new()
+    };
+    for (name, version) in declared {
+        records.insert(name.clone(), version.clone());
+    }
+    records
+        .into_iter()
+        .map(|(name, version)| InstalledComponent { name, version })
+        .collect()
 }
 
 /// Sends the line that ends a run through the collected stream.
