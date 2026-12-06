@@ -1,7 +1,8 @@
 ---
 id: BUG-0100
 artifact: bug
-status: approved
+status: done
+pr: 192
 severity: minor
 violates: REQ-3592
 enters: implement
@@ -45,7 +46,9 @@ the line is there, in the wrong place, and the run is unaffected.
 
 ## Closed by
 
-Open.
+`the_finished_line_follows_the_runs_events` in
+`crates/meowctl-cli/src/run/commands.rs` sends a run's event and then the line,
+and fails if the line reaches the sink first or lands anywhere but last.
 
 ## Plan
 
