@@ -23,7 +23,7 @@ resolver = "3"
 # rather than as wildcard versions, which it refuses for a publishable crate
 # because crates.io disallows path dependencies.
 publish = false
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/meowshed/meowctl"

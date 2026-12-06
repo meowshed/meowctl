@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-06
+
+### Fixed
+
+- The line that says a run finished comes last. In 0.2.2 it came above the
+  plan.
+
 ## [0.2.2] - 2026-12-06
 
 ### Added
@@ -196,7 +203,8 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/meowshed/meowctl/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/meowshed/meowctl/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/meowshed/meowctl/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/meowshed/meowctl/compare/v0.1.0...v0.2.0
