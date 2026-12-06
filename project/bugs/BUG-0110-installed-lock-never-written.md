@@ -1,7 +1,8 @@
 ---
 id: BUG-0110
 artifact: bug
-status: approved
+status: done
+pr: 194
 severity: major
 violates: REQ-1230
 enters: implement
@@ -48,7 +49,10 @@ asks again any question a component doesn't remember.
 
 ## Closed by
 
-Open.
+`a_whole_apply_records_every_declared_component` and
+`a_scoped_apply_keeps_the_other_records` in
+`crates/meowctl-cli/src/run/commands.rs` check what `apply` records, and fail
+if a declared component is missing or a scoped run drops an earlier record.
 
 ## Plan
 
