@@ -1,7 +1,8 @@
 ---
 id: ADR-0060
 artifact: adr
-status: approved
+status: done
+pr: 190
 revised: 2026-12-05
 addresses: [REQ-3592]
 supersedes: []

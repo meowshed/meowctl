@@ -58,5 +58,5 @@
 | [ADR-0050](ADR-0050-verify-before-self-update.md) | Verify a download before `self-update` installs it | approved |
 | [ADR-0051](ADR-0051-read-only-ctx-keeps-add-path.md) | Give a read-only phase a ctx with no mutating methods, keeping `add_path` | done |
 | [ADR-0052](ADR-0052-link-file-undo-restores-replaced-link.md) | Restore the symlink a `link_file` replaced when it is undone | done |
-| [ADR-0060](ADR-0060-say-when-a-run-finishes.md) | End a finished run with one line that says so | approved |
+| [ADR-0060](ADR-0060-say-when-a-run-finishes.md) | End a finished run with one line that says so | done |
 <!-- /meow-method index -->
