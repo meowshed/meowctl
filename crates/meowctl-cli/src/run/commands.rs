@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use meowctl_common::{ComponentId, Event, Level, Phase, PhaseSet};
-use meowctl_config::{HookError, InstalledLock, LockFile, Sentinel};
+use meowctl_config::{HookError, InstalledComponent, InstalledLock, LockFile, Sentinel};
 use meowctl_engine::{
     ComponentSource, Declaration, Discovered, Graph, Inputs, Plan, Progress, Runner, Settings,
     Sources, discover, fingerprints, interrupted_run, stale_components,
@@ -528,6 +528,21 @@ pub(super) fn apply(
     let events = Arc::clone(&session.events);
     emit_last(&events, &mut |event| session.sink.handle(&event), line);
     Ok(())
+}
+
+/// What `installed.lock` records after a successful install.
+///
+/// Every declared component with its current module fingerprint; for a run
+/// scoped to some components, the earlier records with those updated, which
+/// is `computeNewInstalled`; see [REQ-1230].
+#[allow(dead_code)] // wired into `apply` with the fix
+fn installed_after(
+    previous: &BTreeMap<String, String>,
+    declared: &[(String, String)],
+    scoped: bool,
+) -> Vec<InstalledComponent> {
+    let _ = (previous, declared, scoped);
+    Vec::new()
 }
 
 /// Sends the line that ends a run through the collected stream.
@@ -1059,6 +1074,51 @@ fn print_to_stdout(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pairs(entries: &[(&str, &str)]) -> Vec<(String, String)> {
+        entries
+            .iter()
+            .map(|(name, version)| ((*name).to_owned(), (*version).to_owned()))
+            .collect()
+    }
+
+    fn recorded(installed: &[InstalledComponent]) -> Vec<(String, String)> {
+        let mut all: Vec<(String, String)> = installed
+            .iter()
+            .map(|c| (c.name.clone(), c.version.clone()))
+            .collect();
+        all.sort();
+        all
+    }
+
+    /// [REQ-1230] an apply of the whole configuration records every declared
+    /// component at its current fingerprint, and drops what it no longer
+    /// declares (BUG-0110).
+    #[test]
+    fn a_whole_apply_records_every_declared_component() {
+        let previous: BTreeMap<String, String> = pairs(&[("@dotmeow", "0.3.32"), ("gone", "1")])
+            .into_iter()
+            .collect();
+        let declared = pairs(&[("@dotmeow", "0.3.44"), ("blender", "0.2.24"), ("xcode", "")]);
+        assert_eq!(
+            recorded(&installed_after(&previous, &declared, false)),
+            pairs(&[("@dotmeow", "0.3.44"), ("blender", "0.2.24"), ("xcode", "")])
+        );
+    }
+
+    /// [REQ-1230] a scoped apply updates what it ran and keeps the rest.
+    #[test]
+    fn a_scoped_apply_keeps_the_other_records() {
+        let previous: BTreeMap<String, String> =
+            pairs(&[("@dotmeow", "0.3.32"), ("blender", "0.2.17")])
+                .into_iter()
+                .collect();
+        let declared = pairs(&[("blender", "0.2.24")]);
+        assert_eq!(
+            recorded(&installed_after(&previous, &declared, true)),
+            pairs(&[("@dotmeow", "0.3.32"), ("blender", "0.2.24")])
+        );
+    }
 
     /// [REQ-3592] the finished line joins the collected stream after the run's
     /// own events, so it renders last (BUG-0100).
