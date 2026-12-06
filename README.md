@@ -60,7 +60,7 @@ ansi16 = 35
 
 ## Status
 
-**0.2.1** — Rust, and the version to use. It replaced the Go implementation
+**0.2.2** — Rust, and the version to use. It replaced the Go implementation
 released as `v0.1.0`, which is gone from this tree and still available at the
 `v0.1.0` tag.
 

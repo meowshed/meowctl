@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-06
+
+### Added
+
+- A run that finishes ends with a line saying so and how many components did
+  work, such as `install: finished, 12 components did work`. A run whose last
+  phase had nothing to do used to end on that phase's heading.
+
 ## [0.2.1] - 2026-12-06
 
 ### Fixed
@@ -188,7 +196,8 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/meowshed/meowctl/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/meowshed/meowctl/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/meowshed/meowctl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/meowshed/meowctl/releases/tag/v0.1.0
