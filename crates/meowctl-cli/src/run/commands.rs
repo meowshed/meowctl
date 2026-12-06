@@ -533,17 +533,21 @@ pub(super) fn apply(
 /// Sends the line that ends a run through the collected stream.
 ///
 /// The engine's events are collected and rendered after the command returns,
-/// so a line said straight to the sink would come first; see [REQ-3592].
+/// so a line said straight to the sink would come first; see [REQ-3592]. The
+/// sink takes it only when the stream is poisoned, so the line is never lost.
 fn emit_last(
     events: &Arc<std::sync::Mutex<dyn FnMut(Event) + Send>>,
     sink: &mut dyn FnMut(Event),
     text: String,
 ) {
-    let _ = events;
-    sink(Event::Message {
+    let event = Event::Message {
         level: Level::Info,
         text,
-    });
+    };
+    match events.lock() {
+        Ok(mut emit) => emit(event),
+        Err(_) => sink(event),
+    }
 }
 
 /// The last line of a run that finished, naming how many components did
