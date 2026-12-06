@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-06
+
+### Fixed
+
+- A `pkg()` installs once per apply. It installed again in
+  `install_configure`, which `v0.1.0` never did.
+
 ## [0.2.0] - 2026-12-06
 
 ### Changed
@@ -181,6 +188,7 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/meowshed/meowctl/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/meowshed/meowctl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/meowshed/meowctl/releases/tag/v0.1.0
