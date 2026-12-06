@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-06
+
+### Changed
+
+- A run counts the components it has already done on one line, such as
+  `150 already done`, where it listed each of them, and a phase that runs
+  nothing prints no heading. A dry run still lists every skip.
+
 ## [0.2.4] - 2026-12-06
 
 ### Fixed
@@ -211,7 +219,8 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/meowshed/meowctl/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/meowshed/meowctl/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/meowshed/meowctl/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/meowshed/meowctl/compare/v0.2.1...v0.2.2
