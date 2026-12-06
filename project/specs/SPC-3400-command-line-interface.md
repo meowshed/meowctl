@@ -2,9 +2,9 @@
 id: SPC-3400
 artifact: spec
 status: live
-revised: 2026-09-27
+revised: 2026-12-05
 checked-at:
-states: [REQ-3401, REQ-3402, REQ-3403, REQ-3404, REQ-3405, REQ-3406, REQ-3410, REQ-3411, REQ-3412, REQ-3413, REQ-3414, REQ-3415, REQ-3416, REQ-3420, REQ-3421, REQ-3422, REQ-3430, REQ-3431, REQ-3432, REQ-3433, REQ-3450, REQ-3451, REQ-3452, REQ-3453, REQ-3454, REQ-3460, REQ-3461, REQ-3462, REQ-3463, REQ-3464, REQ-3465, REQ-3470, REQ-3471, REQ-3472, REQ-3473, REQ-3474, REQ-3475, REQ-3476, REQ-3500, REQ-3501, REQ-3502, REQ-3503, REQ-3504, REQ-3505, REQ-3506, REQ-3507, REQ-3508, REQ-3509, REQ-3510, REQ-3511, REQ-3512, REQ-3513, REQ-3514, REQ-3515, REQ-3516, REQ-3517, REQ-3518, REQ-3519, REQ-3520, REQ-3521, REQ-3522, REQ-3523, REQ-3524, REQ-3525, REQ-3526, REQ-3527, REQ-3528, REQ-3529, REQ-3530, REQ-3531, REQ-3532, REQ-3540, REQ-3541, REQ-3542, REQ-3543, REQ-3570, REQ-3571, REQ-3572, REQ-3590]
+states: [REQ-3401, REQ-3402, REQ-3403, REQ-3404, REQ-3405, REQ-3406, REQ-3410, REQ-3411, REQ-3412, REQ-3413, REQ-3414, REQ-3415, REQ-3416, REQ-3420, REQ-3421, REQ-3422, REQ-3430, REQ-3431, REQ-3432, REQ-3433, REQ-3450, REQ-3451, REQ-3452, REQ-3453, REQ-3454, REQ-3460, REQ-3461, REQ-3462, REQ-3463, REQ-3464, REQ-3465, REQ-3470, REQ-3471, REQ-3472, REQ-3473, REQ-3474, REQ-3475, REQ-3476, REQ-3500, REQ-3501, REQ-3502, REQ-3503, REQ-3504, REQ-3505, REQ-3506, REQ-3507, REQ-3508, REQ-3509, REQ-3510, REQ-3511, REQ-3512, REQ-3513, REQ-3514, REQ-3515, REQ-3516, REQ-3517, REQ-3518, REQ-3519, REQ-3520, REQ-3521, REQ-3522, REQ-3523, REQ-3524, REQ-3525, REQ-3526, REQ-3527, REQ-3528, REQ-3529, REQ-3530, REQ-3531, REQ-3532, REQ-3540, REQ-3541, REQ-3542, REQ-3543, REQ-3570, REQ-3571, REQ-3572, REQ-3590, REQ-3592]
 ---
 
 # The command-line interface
@@ -202,6 +202,7 @@ high).
 | The first interrupt | It reaches the engine, which stops cleanly, and the sink restores the terminal on the way out | [REQ-3451], [REQ-3517] |
 | A second interrupt | The process stops at once, with the default disposition | [REQ-3453] |
 | A run stopped by an interrupt | It says so and exits with the general code | [REQ-3454], [REQ-3519] |
+| A run that finishes without a failure | Its last line says it finished and how many components did work | [REQ-3592] |
 | `hook` is given a phase other than `shell` or `login` | Exit 2 with the usage error, naming the two phases that work, as [REQ-1013] describes | [REQ-3520] |
 | `hook` fails to evaluate a component or to run a hook | The failure is recorded in `.hook-error` and the exit code stays 0 | [REQ-3462], [REQ-3522] |
 | `.hook-error` can't be written or removed | `hook` exits 0 and writes one line to stderr naming the path | [REQ-3522], [REQ-3542] |

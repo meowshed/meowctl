@@ -1549,3 +1549,18 @@ suggestion (from crates/meowctl-cli/tests/surface.rs:299-304, high).
 Added during onboarding from the research on thin requirements, which split it
 from the flag half of `R-CLI-052`; the shipped code keeps clap's default
 `suggestions` feature (from Cargo.toml:45, high).
+
+## REQ-3592
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-3400
+- verification: behavioural
+
+A lifecycle command whose run finishes without a failure MUST end its output
+with one line saying that it finished and how many components did work.
+
+A run whose last phase has nothing to do ends on that phase's heading, which
+reads as a run that stopped. A person who pasted such an output on 2026-12-05
+couldn't tell that the run had finished (ADR-0060).
