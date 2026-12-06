@@ -524,8 +524,26 @@ pub(super) fn apply(
         .map_err(|e| {
             CliError::General(format!("the rollback journal could not be emptied: {e}"))
         })?;
-    session.say(&finished_line(phase_set, &report));
+    let line = finished_line(phase_set, &report);
+    let events = Arc::clone(&session.events);
+    emit_last(&events, &mut |event| session.sink.handle(&event), line);
     Ok(())
+}
+
+/// Sends the line that ends a run through the collected stream.
+///
+/// The engine's events are collected and rendered after the command returns,
+/// so a line said straight to the sink would come first; see [REQ-3592].
+fn emit_last(
+    events: &Arc<std::sync::Mutex<dyn FnMut(Event) + Send>>,
+    sink: &mut dyn FnMut(Event),
+    text: String,
+) {
+    let _ = events;
+    sink(Event::Message {
+        level: Level::Info,
+        text,
+    });
 }
 
 /// The last line of a run that finished, naming how many components did
@@ -1037,6 +1055,47 @@ fn print_to_stdout(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [REQ-3592] the finished line joins the collected stream after the run's
+    /// own events, so it renders last (BUG-0100).
+    #[test]
+    fn the_finished_line_follows_the_runs_events() {
+        let held: Arc<std::sync::Mutex<Vec<Event>>> = Arc::default();
+        let into = Arc::clone(&held);
+        let events: Arc<std::sync::Mutex<dyn FnMut(Event) + Send>> =
+            Arc::new(std::sync::Mutex::new(move |event| {
+                if let Ok(mut all) = into.lock() {
+                    all.push(event);
+                }
+            }));
+        if let Ok(mut emit) = events.lock() {
+            emit(Event::Message {
+                level: Level::Info,
+                text: "the run".to_owned(),
+            });
+        }
+        let mut direct = Vec::new();
+        emit_last(
+            &events,
+            &mut |event| direct.push(event),
+            "finished".to_owned(),
+        );
+
+        assert!(
+            direct.is_empty(),
+            "nothing reaches the sink ahead of the run"
+        );
+        let texts: Vec<String> = held
+            .lock()
+            .expect("the stream")
+            .iter()
+            .filter_map(|event| match event {
+                Event::Message { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts, ["the run", "finished"]);
+    }
 
     /// [REQ-3592] a finished run says so, counting each component once and
     /// only when a hook of it did work.
