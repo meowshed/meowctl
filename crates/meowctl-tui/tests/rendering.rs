@@ -195,6 +195,81 @@ fn every_skip_says_why() {
     );
 }
 
+/// A plan with two completed components and one for another platform.
+fn a_plan_mostly_done() -> Event {
+    let step = |name: &str, skipped| PlannedStep {
+        phase: Phase::Install,
+        component: component(name),
+        skipped,
+    };
+    Event::PlanComputed {
+        phase_set: PhaseSet::Install,
+        steps: vec![
+            step("a", Some(SkipReason::AlreadyCompleted)),
+            step("b", Some(SkipReason::AlreadyCompleted)),
+            step(
+                "c",
+                Some(SkipReason::PlatformMismatch {
+                    guard: "linux".to_owned(),
+                }),
+            ),
+            step("d", None),
+        ],
+    }
+}
+
+/// Renders through a plain sink set up for a real run.
+fn plain_run(events: &[Event]) -> String {
+    let captured = Captured::default();
+    let mut sink = PlainSink::new(
+        Box::new(captured.clone()),
+        Theme::new(caps(ColourDepth::None, true)),
+    )
+    .summarising_completed();
+    for event in events {
+        sink.handle(event);
+    }
+    sink.finish();
+    captured.text()
+}
+
+/// [REQ-3372] a real run counts its completed components on one line and
+/// still names a skip a user can act on (ADR-0070).
+#[test]
+fn a_run_counts_what_is_already_done() {
+    let rendered = plain_run(&[a_plan_mostly_done()]);
+    assert!(rendered.contains("2 already done"), "{rendered}");
+    assert!(!rendered.contains("a — already done"), "{rendered}");
+    assert!(!rendered.contains("b — already done"), "{rendered}");
+    assert!(
+        rendered.contains("not for this machine (linux)"),
+        "{rendered}"
+    );
+}
+
+/// [REQ-3512] a dry run still names every skip.
+#[test]
+fn a_dry_run_names_every_skip() {
+    let rendered = plain(&[a_plan_mostly_done()], ColourDepth::None, true);
+    assert_eq!(rendered.matches("already done").count(), 2, "{rendered}");
+}
+
+/// [REQ-3373] a phase that runs nothing prints no heading.
+#[test]
+fn an_empty_phase_prints_nothing() {
+    let rendered = plain_run(&[
+        Event::PhaseStarted {
+            phase: Phase::Install,
+            total: 0,
+        },
+        Event::PhaseFinished {
+            phase: Phase::Install,
+            failed: 0,
+        },
+    ]);
+    assert_eq!(rendered, "");
+}
+
 /// A plan says how much of it will run, because that is the number a reader
 /// wants from a dry run.
 #[test]

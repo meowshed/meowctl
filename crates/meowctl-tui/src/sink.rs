@@ -35,6 +35,9 @@ pub struct PlainSink {
     /// Whether anything has been written under the current component, so
     /// captured output knows whether it is the first line.
     in_component: bool,
+    /// Whether the plan's already-completed skips are counted rather than
+    /// listed, which a run that is not a dry run asks for; see [REQ-3372].
+    summarise_completed: bool,
 }
 
 impl std::fmt::Debug for PlainSink {
@@ -53,7 +56,16 @@ impl PlainSink {
             out,
             theme,
             in_component: false,
+            summarise_completed: false,
         }
+    }
+
+    /// Shows the plan's already-completed skips as one count line, for a run
+    /// that is not a dry run; see [REQ-3372].
+    #[must_use]
+    pub fn summarising_completed(mut self) -> Self {
+        self.summarise_completed = true;
+        self
     }
 
     /// Writes a line, ignoring a failure.
@@ -88,7 +100,14 @@ impl Sink for PlainSink {
                     "{phase_set}: {running} of {} component(s)",
                     planned.len()
                 ));
+                let mut completed = 0;
                 for (component, skipped) in planned {
+                    if self.summarise_completed
+                        && matches!(skipped, Some(SkipReason::AlreadyCompleted))
+                    {
+                        completed += 1;
+                        continue;
+                    }
                     match skipped {
                         // Every skip says why: a count alone is not something
                         // a user can act on; see [REQ-3052].
@@ -102,10 +121,19 @@ impl Sink for PlainSink {
                         None => self.item(Role::Success, &component.to_string()),
                     }
                 }
+                // The count still says why, and a completed component is
+                // nothing a user can act on; see [REQ-3372].
+                if completed > 0 {
+                    self.item(Role::Muted, &format!("{completed} already done"));
+                }
             }
 
+            // A phase that runs nothing has nothing under its heading; see
+            // [REQ-3373].
             Event::PhaseStarted { phase, total } => {
-                self.heading(&format!("{phase} ({total})"));
+                if *total > 0 {
+                    self.heading(&format!("{phase} ({total})"));
+                }
             }
 
             Event::PhaseFinished { phase, failed } => {

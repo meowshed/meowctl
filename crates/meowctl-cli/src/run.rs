@@ -168,10 +168,23 @@ fn build_sink(cli: &Cli, palette: Palette) -> Box<dyn Sink> {
     let caps = Caps::detect(mode, &SystemEnv);
     let theme = Theme::with_palette(caps, palette);
 
+    // A dry run lists every skip with its reason, and any other run counts
+    // the components it has already done; see [REQ-3512, REQ-3372].
+    let summarise = !cli.command.dry_run();
     if caps.motion {
-        Box::new(LiveSink::new(destination, theme))
+        let sink = LiveSink::new(destination, theme);
+        Box::new(if summarise {
+            sink.summarising_completed()
+        } else {
+            sink
+        })
     } else {
-        Box::new(PlainSink::new(destination, theme))
+        let sink = PlainSink::new(destination, theme);
+        Box::new(if summarise {
+            sink.summarising_completed()
+        } else {
+            sink
+        })
     }
 }
 
