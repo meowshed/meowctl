@@ -421,3 +421,18 @@ A hook that adds a repository and then installs from it depends on this, and
 the standard library's `mise` component does on Fedora and Debian. `v0.1.0`'s
 `builtinRepo` dispatches a hook-level call immediately, as `builtinPkg` does
 (BUG-0080).
+
+## REQ-2710
+
+- class: functional
+- status: approved
+- revised: 2026-12-05
+- elaborates: SPC-2600
+- verification: behavioural
+
+A `pkg()` declaration MUST NOT be dispatched in the `install_configure` phase.
+
+The `install` phase installs it, and `install_configure` runs after it to
+configure what was installed, so a second dispatch installs the package twice.
+`v0.1.0`'s `PMRegistry.Dispatch` calls `install_pkg` only for `install`
+(BUG-0090).
