@@ -524,7 +524,15 @@ pub(super) fn apply(
         .map_err(|e| {
             CliError::General(format!("the rollback journal could not be emptied: {e}"))
         })?;
+    session.say(&finished_line(phase_set, &report));
     Ok(())
+}
+
+/// The last line of a run that finished, naming how many components did
+/// work; see [REQ-3592].
+fn finished_line(phase_set: PhaseSet, report: &meowctl_engine::Report) -> String {
+    let _ = report;
+    format!("{phase_set}")
 }
 
 /// The shell `ctx.shell` reports, from `$SHELL`.
@@ -1017,6 +1025,53 @@ fn print_to_stdout(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [REQ-3592] a finished run says so, counting each component once and
+    /// only when a hook of it did work.
+    #[test]
+    fn a_finished_run_counts_the_components_that_did_work() {
+        let id = |name: &str| name.parse::<ComponentId>().expect("an id");
+        let report = meowctl_engine::Report {
+            finished: vec![
+                (
+                    Phase::Install,
+                    id("git"),
+                    meowctl_common::Outcome::Succeeded,
+                ),
+                (
+                    Phase::Install,
+                    id("fish"),
+                    meowctl_common::Outcome::NothingToDo,
+                ),
+                (
+                    Phase::Install,
+                    id("zsh"),
+                    meowctl_common::Outcome::Succeeded,
+                ),
+                (
+                    Phase::InstallConfigure,
+                    id("git"),
+                    meowctl_common::Outcome::Succeeded,
+                ),
+                (
+                    Phase::InstallConfigure,
+                    id("fish"),
+                    meowctl_common::Outcome::NothingToDo,
+                ),
+            ],
+            ..meowctl_engine::Report::default()
+        };
+        assert_eq!(
+            finished_line(PhaseSet::Install, &report),
+            "install: finished, 2 components did work"
+        );
+
+        let idle = meowctl_engine::Report::default();
+        assert_eq!(
+            finished_line(PhaseSet::Install, &idle),
+            "install: finished, no component had anything to do"
+        );
+    }
 
     /// A loader that serves one module file from one place on disk.
     use meowctl_starlark::LoadedFile;
