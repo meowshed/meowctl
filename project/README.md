@@ -68,3 +68,4 @@ writes one index block per file and three kinds share this one.
 | [BUG-0070](bugs/BUG-0070-remove-uninstalls-package-manager.md) | `meowctl remove` of one tool runs the uninstall hook of its package manager | done |
 | [BUG-0080](bugs/BUG-0080-repo-in-a-hook-added-too-late.md) | A `repo()` inside a hook adds the repository only after the hook returns | done |
 | [BUG-0090](bugs/BUG-0090-pkg-dispatched-in-install-configure.md) | A `pkg()` is dispatched in `install_configure` as well as in `install` | done |
+| [BUG-0100](bugs/BUG-0100-finished-line-printed-first.md) | The line that says a run finished is printed before the run's output | done |
