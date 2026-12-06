@@ -1,7 +1,8 @@
 ---
 id: BUG-0090
 artifact: bug
-status: approved
+status: done
+pr: 188
 severity: minor
 violates: REQ-2710
 enters: requirements
@@ -54,7 +55,9 @@ package managers, and a handler that isn't idempotent fails.
 
 ## Closed by
 
-Open.
+`a_top_level_package_installs_once` in `crates/meowctl-engine/tests/running.rs`
+runs an install phase set over a top-level `pkg()`, and fails if its handler
+runs more than once.
 
 ## Plan
 
