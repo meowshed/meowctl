@@ -381,6 +381,40 @@ def install(ctx):
     );
 }
 
+/// [REQ-2710] a package a file declares at its top level installs once, in
+/// `install`, and not again in `install_configure` (BUG-0090).
+#[test]
+fn a_top_level_package_installs_once() {
+    let handler = r#"
+pm_name = "brew"
+component("homebrew")
+def install_pkg(ctx, name, version, **kwargs):
+    ctx.run("brew", ["install", name])
+def uninstall_pkg(ctx, name, version, **kwargs):
+    pass
+def interrogate(ctx):
+    return []
+"#;
+    let tools = r#"
+component("tools")
+pkg("brew", "top")
+def install(ctx):
+    pass
+"#;
+    let config = Config::new()
+        .declaring(Declaration::new("homebrew"), handler)
+        .declaring(Declaration::new("tools").after(&["homebrew"]), tools);
+
+    let (report, world) = run(
+        &config,
+        vec![ScriptedRun::ok("brew install top", "")],
+        false,
+        None,
+    );
+    assert!(report.succeeded(), "{report:?}");
+    assert_eq!(world.exec.ran(), ["brew install top"]);
+}
+
 /// [REQ-2630] a package naming a manager nothing handles fails the component
 /// that declared it, and says what is registered.
 #[test]
