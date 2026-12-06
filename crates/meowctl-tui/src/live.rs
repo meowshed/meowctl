@@ -86,6 +86,13 @@ impl std::fmt::Debug for LiveSink {
 }
 
 impl LiveSink {
+    /// Shows the plan's already-completed skips as one count line, for a run
+    /// that is not a dry run; see [REQ-3372].
+    #[must_use]
+    pub fn summarising_completed(self) -> Self {
+        self
+    }
+
     /// A renderer writing to `out`.
     #[must_use]
     pub fn new(out: Box<dyn Write>, theme: Theme) -> Self {

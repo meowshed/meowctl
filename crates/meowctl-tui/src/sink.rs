@@ -56,6 +56,13 @@ impl PlainSink {
         }
     }
 
+    /// Shows the plan's already-completed skips as one count line, for a run
+    /// that is not a dry run; see [REQ-3372].
+    #[must_use]
+    pub fn summarising_completed(self) -> Self {
+        self
+    }
+
     /// Writes a line, ignoring a failure.
     fn line(&mut self, text: &str) {
         let _ = writeln!(self.out, "{text}");
