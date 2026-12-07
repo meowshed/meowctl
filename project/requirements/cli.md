@@ -1,7 +1,7 @@
 ---
 artifact: requirements
 topic: cli
-revised: 2026-12-05
+revised: 2026-12-07
 ---
 
 # Cli
@@ -1564,3 +1564,21 @@ with one line saying that it finished and how many components did work.
 A run whose last phase has nothing to do ends on that phase's heading, which
 reads as a run that stopped. A person who pasted such an output on 2026-12-05
 couldn't tell that the run had finished (ADR-0060).
+
+## REQ-3600
+
+- class: functional
+- status: approved
+- revised: 2026-12-07
+- elaborates: SPC-3400
+- verification: behavioural
+
+Every shell that evaluates the integration snippet `shell <shell>` emits MUST
+run `hook shell` once, including a shell started from another shell that
+already evaluated it.
+
+A child process inherits its parent's environment but not the functions, the
+prompt and the hooks that `hook shell` defines, so a shell that skips the hook
+starts without them (BUG-0120). Running it once per shell, and not once per
+evaluation, keeps a configuration file that evaluates the snippet twice from
+running every component's `shell` hook twice.
