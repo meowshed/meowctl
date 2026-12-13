@@ -71,3 +71,4 @@ writes one index block per file and three kinds share this one.
 | [BUG-0100](bugs/BUG-0100-finished-line-printed-first.md) | The line that says a run finished is printed before the run's output | done |
 | [BUG-0110](bugs/BUG-0110-installed-lock-never-written.md) | `installed.lock` is never written, so every apply runs every module component again | done |
 | [BUG-0120](bugs/BUG-0120-nested-shell-skips-hook.md) | A shell started from another shell never runs `meowctl hook shell` | approved |
+| [BUG-0130](bugs/BUG-0130-hook-ignores-meowctl-shell.md) | `meowctl hook shell` ignores `MEOWCTL_SHELL` and reads only `$SHELL` | approved |

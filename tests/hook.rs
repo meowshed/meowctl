@@ -34,6 +34,7 @@ fn hook(root: &Path, phase: &str) -> Output {
     Command::new(env!("CARGO_BIN_EXE_meowctl"))
         .args(["--config", &root.display().to_string(), "hook", phase])
         .env("SHELL", "/bin/zsh")
+        .env_remove("MEOWCTL_SHELL")
         .output()
         .expect("the binary runs")
 }
@@ -57,8 +58,9 @@ fn what_the_hooks_emitted_is_the_whole_of_stdout() {
     assert_eq!(stdout(&output), "export A=1\nexport B=2\n");
 }
 
-/// [REQ-2802, REQ-2900, REQ-2901] a component chooses between `set -gx` and `export` by reading
-/// `ctx.shell`, so the runtime hook has to name it.
+/// [REQ-2950, REQ-2900, REQ-2901] a component chooses between `set -gx` and `export` by reading
+/// `ctx.shell`, so the runtime hook has to name it, falling back to `$SHELL` when `MEOWCTL_SHELL`
+/// is unset.
 #[test]
 fn the_hook_knows_which_shell_it_is_contributing_to() {
     let root = sandbox(
@@ -68,6 +70,45 @@ fn the_hook_knows_which_shell_it_is_contributing_to() {
     );
 
     assert_eq!(stdout(&hook(&root, "shell")), "shell is zsh\n");
+}
+
+/// [REQ-2950] `MEOWCTL_SHELL` overrides `$SHELL`, so fish started with `SHELL`
+/// pointing at zsh gets fish output (BUG-0130).
+#[test]
+fn meowctl_shell_takes_precedence_over_login_shell() {
+    let root = sandbox(
+        "meowctlshell",
+        "shellbits",
+        "def shell(ctx):\n    ctx.emit(\"shell is \" + ctx.shell)\n",
+    );
+
+    let output = Command::new(env!("CARGO_BIN_EXE_meowctl"))
+        .args(["--config", &root.display().to_string(), "hook", "shell"])
+        .env("SHELL", "/bin/zsh")
+        .env("MEOWCTL_SHELL", "fish")
+        .output()
+        .expect("the binary runs");
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output), "shell is fish\n");
+}
+
+/// [REQ-2950] an empty `MEOWCTL_SHELL` falls back to the base name of `$SHELL`.
+#[test]
+fn empty_meowctl_shell_falls_back_to_login_shell() {
+    let root = sandbox(
+        "emptymeowctlshell",
+        "shellbits",
+        "def shell(ctx):\n    ctx.emit(\"shell is \" + ctx.shell)\n",
+    );
+
+    let output = Command::new(env!("CARGO_BIN_EXE_meowctl"))
+        .args(["--config", &root.display().to_string(), "hook", "shell"])
+        .env("SHELL", "/bin/zsh")
+        .env("MEOWCTL_SHELL", "")
+        .output()
+        .expect("the binary runs");
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output), "shell is zsh\n");
 }
 
 /// [REQ-3462, REQ-3522] a shell that cannot start is worse than a shell that starts
