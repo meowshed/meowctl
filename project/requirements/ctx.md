@@ -1,7 +1,7 @@
 ---
 artifact: requirements
 topic: ctx
-revised: 2026-12-05
+revised: 2026-12-13
 ---
 
 # Ctx
@@ -28,8 +28,8 @@ Migrated from `R-CTX-001` in `docs/spec/ctx.md`.
 ## REQ-2802
 
 - class: functional
-- status: approved
-- revised: 2026-09-27
+- status: superseded
+- revised: 2026-12-13
 - elaborates:
 - verification: behavioural
 
@@ -898,3 +898,25 @@ comment).
 Added during onboarding from the failure-path research; the shipped method
 returns `-1`, and no test covers it (from
 crates/meowctl-ctx/src/value.rs:262-280, high).
+
+## REQ-2950
+
+- class: functional
+- status: approved
+- revised: 2026-12-13
+- elaborates: SPC-2800
+- verification: behavioural
+- supersedes: [REQ-2802]
+
+In a runtime hook phase, `ctx.shell` MUST name the shell from `MEOWCTL_SHELL`
+when that variable is set and non-empty, and otherwise fall back to the base
+name of `$SHELL`.
+
+Every integration snippet `shell <shell>` emits exports `MEOWCTL_SHELL` before
+invoking `meowctl hook shell`, so reading `MEOWCTL_SHELL` first names the shell
+that will evaluate the emitted code even when `$SHELL` still points at a
+different login shell or is unset (BUG-0130). Falling back to the base name of
+`$SHELL` preserves behaviour when a user runs `meowctl hook shell` or
+`meowctl hook login` directly without the snippet. REQ-2802, which this
+supersedes, read only `$SHELL`, causing a shell such as `fish` started under
+`SHELL=/bin/zsh` to evaluate zsh syntax.

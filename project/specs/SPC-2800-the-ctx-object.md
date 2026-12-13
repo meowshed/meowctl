@@ -2,9 +2,9 @@
 id: SPC-2800
 artifact: spec
 status: live
-revised: 2026-10-25
+revised: 2026-12-13
 checked-at:
-states: [REQ-2801, REQ-2802, REQ-2803, REQ-2810, REQ-2811, REQ-2813, REQ-2814, REQ-2820, REQ-2821, REQ-2822, REQ-2823, REQ-2824, REQ-2825, REQ-2826, REQ-2827, REQ-2828, REQ-2831, REQ-2832, REQ-2840, REQ-2841, REQ-2842, REQ-2843, REQ-2844, REQ-2872, REQ-2900, REQ-2901, REQ-2902, REQ-2903, REQ-2904, REQ-2905, REQ-2906, REQ-2907, REQ-2908, REQ-2909, REQ-2910, REQ-2911, REQ-2912, REQ-2913, REQ-2914, REQ-2915, REQ-2940]
+states: [REQ-2801, REQ-2803, REQ-2810, REQ-2811, REQ-2813, REQ-2814, REQ-2820, REQ-2821, REQ-2822, REQ-2823, REQ-2824, REQ-2825, REQ-2826, REQ-2827, REQ-2828, REQ-2831, REQ-2832, REQ-2840, REQ-2841, REQ-2842, REQ-2843, REQ-2844, REQ-2872, REQ-2900, REQ-2901, REQ-2902, REQ-2903, REQ-2904, REQ-2905, REQ-2906, REQ-2907, REQ-2908, REQ-2909, REQ-2910, REQ-2911, REQ-2912, REQ-2913, REQ-2914, REQ-2915, REQ-2940, REQ-2950]
 ---
 
 # The ctx object
@@ -39,12 +39,12 @@ available in which phase (from docs/spec/ctx.md, high).
 
 `ctx` exposes the six data properties `home`, `dry_run`, `component_dir`,
 `state_dir`, `shell` and `platform` [REQ-2801] (from docs/spec/ctx.md, high). In
-a runtime hook phase, `shell` names the shell, as the base name of `$SHELL`
-[REQ-2802], and in every other phase it is `None` [REQ-2900] (from
-docs/spec/ctx.md, high). `platform` is the same struct `platform()` returns
-[REQ-2901] (from docs/spec/ctx.md, high). `component_dir` is the component's own
-source directory and `state_dir` its persistent per-component directory
-[REQ-2803] (from docs/spec/ctx.md, high).
+a runtime hook phase, `shell` names the shell from `MEOWCTL_SHELL` when set and
+non-empty, falling back to the base name of `$SHELL` [REQ-2950], and in every
+other phase it is `None` [REQ-2900] (from docs/spec/ctx.md, high). `platform`
+is the same struct `platform()` returns [REQ-2901] (from docs/spec/ctx.md,
+high). `component_dir` is the component's own source directory and `state_dir`
+its persistent per-component directory [REQ-2803] (from docs/spec/ctx.md, high).
 
 ### Methods
 

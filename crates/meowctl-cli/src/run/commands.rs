@@ -610,15 +610,18 @@ fn finished_line(phase_set: PhaseSet, report: &meowctl_engine::Report) -> String
     }
 }
 
-/// The shell `ctx.shell` reports, from `$SHELL`.
+/// The shell `ctx.shell` reports, preferring `MEOWCTL_SHELL` over `$SHELL`.
 ///
-/// The login shell rather than the one that spawned this process, which is
-/// what `v0.1.0` reads and what a component branching on `ctx.shell` means.
+/// The integration snippets export `MEOWCTL_SHELL` for the shell that will
+/// evaluate `hook shell`, whereas `$SHELL` names the login shell and can
+/// disagree inside another shell or a multiplexer pane; see [REQ-2950].
 fn current_shell(environment: &std::collections::BTreeMap<String, String>) -> Option<String> {
-    let path = environment.get("SHELL")?;
-    std::path::Path::new(path)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
+    ["MEOWCTL_SHELL", "SHELL"].into_iter().find_map(|key| {
+        let value = environment.get(key)?;
+        std::path::Path::new(value)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+    })
 }
 
 /// Runs the runtime hooks for a phase and emits what they contributed.
@@ -1353,5 +1356,43 @@ mod tests {
             written[..4].chars().all(|c| c.is_ascii_digit()),
             "{written}"
         );
+    }
+
+    /// [REQ-2950] `MEOWCTL_SHELL` wins over `$SHELL`, and an absent or empty
+    /// `MEOWCTL_SHELL` falls back to the base name of `$SHELL` (BUG-0130).
+    #[test]
+    fn current_shell_prefers_meowctl_shell_and_falls_back_to_login_shell() {
+        let env = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect()
+        };
+
+        assert_eq!(
+            current_shell(&env(&[("MEOWCTL_SHELL", "fish"), ("SHELL", "/bin/zsh")])),
+            Some("fish".to_owned())
+        );
+        assert_eq!(
+            current_shell(&env(&[
+                ("MEOWCTL_SHELL", "/opt/homebrew/bin/fish"),
+                ("SHELL", "/bin/zsh"),
+            ])),
+            Some("fish".to_owned())
+        );
+        assert_eq!(
+            current_shell(&env(&[("MEOWCTL_SHELL", "posix")])),
+            Some("posix".to_owned())
+        );
+        assert_eq!(
+            current_shell(&env(&[("MEOWCTL_SHELL", ""), ("SHELL", "/bin/zsh")])),
+            Some("zsh".to_owned())
+        );
+        assert_eq!(
+            current_shell(&env(&[("SHELL", "/bin/zsh")])),
+            Some("zsh".to_owned())
+        );
+        assert_eq!(current_shell(&env(&[("SHELL", "")])), None);
+        assert_eq!(current_shell(&env(&[])), None);
     }
 }
