@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-13
+
+### Fixed
+
+- The shell integration snippet no longer exports its run-once guard, so nested
+  shells (such as inside a multiplexer, an editor terminal, or a subshell) run
+  `meowctl hook shell` instead of skipping it (BUG-0120, REQ-3600).
+- `meowctl hook shell` now prefers `MEOWCTL_SHELL` over `$SHELL`, falling back
+  to the base name of `$SHELL` only when `MEOWCTL_SHELL` is unset or empty, so
+  a shell started with a mismatched login `$SHELL` evaluates hooks in its own
+  syntax (BUG-0130, REQ-2950).
+
 ## [0.2.5] - 2026-12-06
 
 ### Changed
@@ -219,7 +231,8 @@ resolve modules, run lifecycle phases, roll back on failure.
 - Pre-commit hooks mirroring the CI lint and security gates.
 - mise-driven toolchain and task definitions; Renovate dependency updates.
 
-[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/meowshed/meowctl/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/meowshed/meowctl/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/meowshed/meowctl/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/meowshed/meowctl/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/meowshed/meowctl/compare/v0.2.2...v0.2.3
