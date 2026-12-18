@@ -32,7 +32,7 @@ repository = "https://github.com/meowshed/meowctl"
 thiserror = "2"
 anyhow = "1"
 serde = "1"
-toml = "0.9"
+toml = "1.0"
 starlark = "0.14"
 starlark_syntax = "0.14"
 semver = "1"
@@ -45,7 +45,7 @@ insta = "1"
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
-walkdir = "2"
+walkdir = "3"
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
 flate2 = "1"
 tar = "0.4"
